@@ -368,9 +368,10 @@
     <div class="nav-inner">
       <a class="brand" href="#top">Anything Matching</a>
       <nav class="nav-actions" aria-label="Site navigation">
-        <a href="/">Home</a>
-        <a href="/projects/">Projects</a>
-        <a href="/publications/">Publications</a>
+        <a href="/" data-i18n="nav-home">首页</a>
+        <a href="/projects/" data-i18n="nav-projects">项目</a>
+        <a href="/publications/" data-i18n="nav-publications">论文</a>
+        <a href="/blog/" aria-current="location" data-i18n="nav-blog">博客</a>
         <button id="language-toggle" class="language-toggle" type="button" aria-label="Switch to English">English</button>
         <button class="theme-toggle" id="light-toggle" type="button" aria-label="切换颜色主题">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -727,6 +728,10 @@
 
     // 2. Bilingual translations (zh <-> en)
     const EN_TRANSLATIONS = {
+      'nav-home': 'Home',
+      'nav-projects': 'Projects',
+      'nav-publications': 'Publications',
+      'nav-blog': 'Blog',
       'hero-title': '<span>Anything Matching</span>: Beyond Score and Flow Matching',
       'hero-sub': 'Beyond scores and velocity fields, what other marginal quantities can we learn via conditional matching?',
       'meta-date': 'December 2026',
