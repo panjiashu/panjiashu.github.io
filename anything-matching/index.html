@@ -1,0 +1,917 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Anything Matching：不止于得分和流匹配</title>
+  <meta name="description" content="从条件期望与 L2 投影出发，将去噪得分匹配、流匹配、桥匹配、时间得分（似然比估计）与散度估计纳入同一个极简框架。" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23315f8c'/%3E%3Cpath d='M6 22L16 8L26 22M10 17H22' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700&amp;display=swap" />
+  <link rel="stylesheet" href="../feature-information-dynamics/vendor/katex/katex.min.css" />
+  <script defer src="../feature-information-dynamics/vendor/katex/katex.min.js"></script>
+  <script defer src="../feature-information-dynamics/vendor/katex/contrib/auto-render.min.js"></script>
+  <script>
+    (() => {
+      let setting = 'system';
+      try { setting = localStorage.getItem('theme') || 'system'; } catch (e) {}
+      if (!['light', 'dark', 'system'].includes(setting)) setting = 'system';
+      document.documentElement.dataset.themeSetting = setting;
+      document.documentElement.dataset.theme = setting === 'system'
+        ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+        : setting;
+    })();
+  </script>
+  <style>
+    :root {
+      --global-bg-color: #ffffff;
+      --global-text-color: #24313c;
+      --global-divider-color: #dce3e6;
+      --home-accent: #315f8c;
+      --ink: var(--global-text-color);
+      --muted: #596b78;
+      --line: var(--global-divider-color);
+      --surface: #f4f7fa;
+      --amber: #ba6515;
+      color-scheme: light;
+    }
+    html[data-theme="dark"] {
+      --global-bg-color: #1c1c1d;
+      --global-text-color: #ededed;
+      --global-divider-color: #424246;
+      --home-accent: #91b9df;
+      --muted: #b1bac4;
+      --surface: #25282c;
+      --amber: #e3a15e;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+    body {
+      margin: 0;
+      background: var(--global-bg-color);
+      color: var(--ink);
+      font-family: Roboto, Arial, system-ui, sans-serif;
+      font-size: 16.5px;
+      font-weight: 400;
+      line-height: 1.72;
+    }
+    html[lang="zh-CN"] body {
+      font-family: Arial, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      line-height: 1.85;
+    }
+    a { color: var(--home-accent); text-underline-offset: 3px; }
+    a:hover { text-decoration: underline; }
+    button {
+      font: inherit;
+      background: var(--global-bg-color);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    button:hover { background: var(--surface); }
+    h1, h2, h3, .brand { font-family: inherit; font-weight: 700; color: var(--ink); }
+    strong { font-weight: 700; }
+
+    /* Sticky site nav */
+    .site-nav {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      border-bottom: 1px solid var(--line);
+      background: var(--global-bg-color);
+    }
+    .nav-inner {
+      max-width: 1040px;
+      margin: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 24px;
+      gap: 16px;
+    }
+    .brand { font-size: 15.5px; text-decoration: none; color: var(--ink); }
+    .nav-actions { display: flex; align-items: center; gap: 18px; }
+    .nav-actions > a { font-size: 14px; color: var(--muted); text-decoration: none; }
+    .nav-actions > a[aria-current] { color: var(--ink); font-weight: 600; }
+    .language-toggle {
+      font-size: 13.5px;
+      padding: 4px 10px;
+      min-height: 32px;
+      white-space: nowrap;
+      border: 1px solid var(--global-divider-color);
+      border-radius: 7px;
+    }
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13.5px;
+      padding: 4px 10px;
+      min-height: 32px;
+      border: 1px solid var(--global-divider-color);
+      border-radius: 999px;
+    }
+    .theme-toggle svg {
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.6;
+    }
+
+    /* Lightweight Blog Hero */
+    .hero {
+      max-width: 1040px;
+      margin: auto;
+      padding: 48px 24px 26px;
+      text-align: left;
+    }
+    .hero-inner { max-width: 760px; }
+    .hero h1 {
+      font-size: clamp(30px, 3.6vw, 40px);
+      letter-spacing: -0.6px;
+      line-height: 1.24;
+      margin: 0 0 14px;
+    }
+    .hero h1 span { color: var(--home-accent); }
+    .subtitle {
+      font-size: 17px;
+      line-height: 1.7;
+      color: var(--muted);
+      margin: 0 0 18px;
+    }
+    .blog-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 14px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .blog-meta .sep { opacity: 0.45; }
+
+    /* Two-column blog layout: 760px reading column + 196px sticky TOC */
+    .page-layout {
+      max-width: 1040px;
+      margin: auto;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 760px) 196px;
+      gap: 36px;
+      align-items: start;
+    }
+    .site-main { max-width: none; width: 100%; margin: 0; padding: 0 0 40px; min-width: 0; }
+    .page-toc { position: sticky; top: 88px; padding: 20px 0; font-size: 13.5px; color: var(--muted); }
+    .toc-title { font-size: 12.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; margin: 0 0 12px; color: var(--muted); }
+    .toc-links { display: flex; flex-direction: column; gap: 3px; }
+    .toc-links a {
+      display: block;
+      padding: 7px 0 7px 12px;
+      border-left: 2px solid var(--line);
+      color: var(--muted);
+      text-decoration: none;
+      line-height: 1.45;
+    }
+    .toc-links a[aria-current="location"] {
+      color: var(--home-accent);
+      border-left-color: var(--home-accent);
+      font-weight: 700;
+    }
+    .toc-links a:hover { color: var(--home-accent); }
+    .mobile-toc { display: none; }
+
+    /* Sections */
+    .overview { padding: 24px 0 26px; border-top: 1px solid var(--line); }
+    .overview p { margin: 0; }
+    .section-number {
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--home-accent);
+      margin: 0 0 8px;
+    }
+    .section { border-top: 1px solid var(--line); padding: 32px 0; }
+    .section-intro { margin-bottom: 16px; }
+    .section h2 { font-size: 24px; letter-spacing: -0.25px; line-height: 1.35; margin: 0 0 14px; }
+    .section h3 { font-size: 17.5px; line-height: 1.45; margin: 24px 0 8px; }
+    .section p { font-size: 16.5px; margin: 11px 0; }
+    .notation-lead { font-size: 15.5px; line-height: 1.78; margin: 16px 0; color: var(--muted); }
+    .section ol, .section ul { padding-left: 1.45em; margin: 10px 0 14px; }
+    .section li { margin-bottom: 6px; }
+
+    /* Semantic colors: Marginal (blue) vs Conditional (amber) */
+    .c-marg { color: var(--home-accent); }
+    .c-cond { color: var(--amber); }
+    .c-muted { opacity: 0.5; }
+    .color-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      font-size: 13.5px;
+      color: var(--muted);
+      margin: 12px 0 6px;
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    /* Equation & Callout blocks */
+    .equation {
+      background: var(--surface);
+      border-radius: 6px;
+      text-align: center;
+      font-size: 16.5px;
+      padding: 14px 16px;
+      margin: 16px 0;
+      overflow-x: auto;
+    }
+    .equation .katex-display { margin: 0.3em 0; }
+    .key-insight {
+      font-size: 16px;
+      line-height: 1.8;
+      padding: 14px 18px;
+      border-left: 3px solid var(--home-accent);
+      background: var(--surface);
+      margin: 18px 0;
+      border-radius: 0 6px 6px 0;
+    }
+    .details-block {
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      margin: 18px 0;
+    }
+    .details-block summary {
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 600;
+      padding: 12px 0;
+      color: var(--home-accent);
+    }
+    .details-block[open] { padding-bottom: 14px; }
+    .details-block p { font-size: 15.5px; color: var(--ink); }
+
+    /* Properties grid */
+    .properties {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      padding: 6px 0 8px;
+    }
+    .properties h3 { margin-top: 10px; font-size: 16px; }
+    .properties p { font-size: 15px; color: var(--muted); line-height: 1.75; }
+
+    /* Comparison table */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 18px 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+    table.matching-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14.5px;
+      text-align: left;
+    }
+    table.matching-table th {
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 700;
+      padding: 11px 13px;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    table.matching-table td {
+      padding: 11px 13px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: middle;
+      line-height: 1.6;
+    }
+    table.matching-table tr:last-child td { border-bottom: none; }
+    .method-sub { display: block; font-size: 12.5px; color: var(--muted); font-weight: 400; }
+
+    /* References & Citations */
+    .reference-list { padding-left: 1.4em; font-size: 0.95rem; line-height: 1.72; }
+    .reference-list li { margin-bottom: 0.75em; scroll-margin-top: 85px; }
+    .ref-index { font-size: 0.72em; line-height: 0; vertical-align: super; margin-left: 0.12em; }
+    .ref-index a { text-decoration: none; padding: 0 0.08em; }
+    .ref-backlinks { white-space: nowrap; margin-left: 0.5em; }
+    .ref-backlinks a { font-size: 0.85em; text-decoration: none; margin-right: 0.3em; }
+
+    /* BibTeX Citation & Footer */
+    .citation { border-top: 1px solid var(--line); padding: 18px 0 6px; }
+    .citation-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .citation h2 { font-size: 15px; color: var(--muted); margin: 0; }
+    .copy-btn { font-size: 12.5px; padding: 3px 10px; color: var(--muted); border-radius: 6px; }
+    .copy-btn:hover { color: var(--ink); }
+    .citation pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      padding: 14px 16px;
+      margin-top: 10px;
+      background: var(--surface);
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.6;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .page-footer { padding: 16px 0 24px; color: var(--muted); font-size: 13.5px; }
+
+    /* Responsive */
+    @media (max-width: 980px) {
+      .page-layout { display: block; max-width: 780px; }
+      .hero { max-width: 780px; }
+      .page-toc { display: none; }
+      .mobile-toc {
+        display: block;
+        border-bottom: 1px solid var(--line);
+        margin: 0 0 18px;
+        padding: 12px 0;
+        font-size: 14.5px;
+      }
+      .mobile-toc summary { cursor: pointer; font-weight: 600; }
+      .mobile-toc .toc-links { display: grid; grid-template-columns: 1fr 1fr; margin-top: 10px; }
+    }
+    @media (max-width: 700px) {
+      body { font-size: 16px; }
+      .page-layout, .hero { padding-left: 16px; padding-right: 16px; }
+      .hero { padding-top: 32px; padding-bottom: 20px; }
+      .hero h1 { font-size: 29px; }
+      .section { padding: 26px 0; }
+      .section h2 { font-size: 22px; }
+      .properties { grid-template-columns: 1fr; gap: 12px; }
+      .equation { font-size: 14.5px; }
+    }
+    @media (max-width: 540px) {
+      .nav-inner { padding: 10px 14px; gap: 8px; }
+      .site-nav .brand { display: none; }
+      .nav-actions { width: 100%; justify-content: space-between; gap: 6px; }
+      .nav-actions > a { font-size: 13px; }
+      .mobile-toc .toc-links { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+    }
+  </style>
+</head>
+<body id="top">
+  <!-- Site Navigation -->
+  <header class="site-nav">
+    <div class="nav-inner">
+      <a class="brand" href="#top">Anything Matching</a>
+      <nav class="nav-actions" aria-label="Site navigation">
+        <a href="/">Home</a>
+        <a href="/projects/">Projects</a>
+        <a href="/publications/">Publications</a>
+        <button id="language-toggle" class="language-toggle" type="button" aria-label="Switch to English">English</button>
+        <button class="theme-toggle" id="light-toggle" type="button" aria-label="切换颜色主题">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"></path>
+          </svg>
+          <span class="theme-label">系统</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Lightweight Blog Hero -->
+  <div class="hero">
+    <div class="hero-inner">
+      <h1 data-i18n="hero-title"><span>Anything Matching</span>：不止于得分和流匹配</h1>
+      <p class="subtitle" data-i18n="hero-sub">除了得分函数和速度场，还有哪些边缘量可以通过条件匹配直接学习？</p>
+      <div class="blog-meta">
+        <span>Jia-Shu Pan</span>
+        <span class="sep">·</span>
+        <span data-i18n="meta-date">2026 年 12 月</span>
+        <span class="sep">·</span>
+        <span data-i18n="meta-read">约 5 分钟阅读</span>
+        <span class="sep">·</span>
+        <a href="#citation">BibTeX</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Two-Column Layout -->
+  <div class="page-layout">
+    <main class="site-main">
+      <!-- Mobile TOC -->
+      <details class="mobile-toc">
+        <summary><span data-i18n="toc-prefix">目录 · </span><span id="current-section">TL;DR</span></summary>
+        <nav class="toc-links" aria-label="目录">
+          <a href="#overview" data-i18n="toc-overview">TL;DR</a>
+          <a href="#motivation" data-i18n="toc-motivation">从得分与流匹配出发</a>
+          <a href="#matching" data-i18n="toc-matching">一般的匹配等价性</a>
+          <a href="#instances" data-i18n="toc-instances">五大实例化对比</a>
+          <a href="#why-posterior" data-i18n="toc-why">为什么存在后验期望关系？</a>
+          <a href="#references" data-i18n="toc-refs">参考文献</a>
+        </nav>
+      </details>
+
+      <!-- Overview / TL;DR -->
+      <section class="overview" id="overview">
+        <p class="section-number">TL;DR</p>
+        <p data-i18n="tldr">
+          扩散模型与流匹配的核心技巧是“用可计算的<span class="c-cond">条件目标</span>替代不可计算的<span class="c-marg">边缘目标</span>”。这一机制并非得分或速度场的特权：只要目标<span class="c-marg">边缘量 \(\mathbf{g}(\mathbf{x}, t)\)</span> 可以写成某个可计算<span class="c-cond">条件量 \(\mathbf{f}(\mathbf{x}, t \mid \mathbf{z})\)</span> 关于后验 \(p_t(\mathbf{z} \mid \mathbf{x})\) 的条件期望，二者的 \(L^2\) 匹配损失就仅差一个与模型无关的常数。基于这一视角，我们可以把<strong>去噪得分匹配、流匹配、桥匹配、时间得分（似然比估计）与散度估计</strong>纳入同一个框架，并讨论这些量为何天然满足后验期望关系。
+        </p>
+      </section>
+
+      <!-- Section 1: Motivation -->
+      <section class="section" id="motivation">
+        <div class="section-intro">
+          <h2 data-i18n="s1-h2">从得分与流匹配出发</h2>
+          <p data-i18n="s1-p1">
+            熟悉扩散模型<sup class="ref-index"><a href="#ref-dsm" aria-label="Reference 1">1</a>,<a href="#ref-scoresde" aria-label="Reference 2">2</a></sup>与流匹配<sup class="ref-index"><a href="#ref-fm" aria-label="Reference 3">3</a>,<a href="#ref-rf" aria-label="Reference 4">4</a></sup>的读者应该对下面这段经典论述并不陌生：由于<span class="c-marg">边缘得分 \(\mathbf{s}(\mathbf{x}, t)\)</span> 或<span class="c-marg">边缘速度场 \(\mathbf{v}(\mathbf{x}, t)\)</span> 难以直接计算而无法回归，我们引入条件变量 \(\mathbf{z}\)，使其满足：
+          </p>
+          <ol>
+            <li data-i18n="s1-li1">联合分布 \(p(t, \mathbf{z}, \mathbf{x})\) 可以直接采样；</li>
+            <li data-i18n="s1-li2"><span class="c-cond">条件得分 \(\mathbf{s}(\mathbf{x}, t \mid \mathbf{z})\)</span> 或<span class="c-cond">条件速度 \(\mathbf{v}(\mathbf{x}, t \mid \mathbf{z})\)</span> 可以解析求值。</li>
+          </ol>
+          <p data-i18n="s1-p2">
+            随后可以证明，边缘匹配损失与条件匹配损失关于模型参数 \(\theta\) 的梯度完全一致，从而可以用条件匹配损失训练生成模型。但一个自然的问题是：<strong>除了得分和速度，还有什么是可以匹配的？</strong>
+          </p>
+          <p class="notation-lead" data-i18n="s1-notation">
+            <strong>符号约定：</strong>为统一后续各类方法，下文约定时间 \(t \in [0, 1]\)，其中 \(p_0\) 为先验/噪声分布（如标准高斯 \(\mathcal{N}(\mathbf{0}, \mathbf{I})\)），\(p_1\) 为目标数据分布；联合分布按 \(p(t, \mathbf{z}, \mathbf{x}) = p(t)p(\mathbf{z})p_t(\mathbf{x} \mid \mathbf{z})\) 采样，边缘概率路径为 \(p_t(\mathbf{x}) = \int p_t(\mathbf{x} \mid \mathbf{z}) p(\mathbf{z})\,\mathrm{d}\mathbf{z}\)。
+          </p>
+        </div>
+      </section>
+
+      <!-- Section 2: General Matching Equivalence -->
+      <section class="section" id="matching">
+        <div class="section-intro">
+          <h2 data-i18n="s2-h2">一般的匹配等价性</h2>
+          <p data-i18n="s2-credit">
+            首先说明来源：下面介绍的一般匹配结论与表述来自余汉霖的工作 <em>Density Ratio Estimation with Conditional Probability Paths</em><sup class="ref-index"><a href="#ref-dre" aria-label="Reference 6">6</a></sup>。将条件得分与条件速度抽象为任意标量或向量值函数后，条件匹配与边缘匹配的等价性依然无条件成立：
+          </p>
+        </div>
+
+        <div class="color-legend" data-i18n="color-legend">
+          <span><span class="legend-dot" style="background: var(--home-accent);"></span><span class="c-marg">蓝色</span>表示边缘目标 \(\mathbf{g}(\mathbf{x}, t)\)</span>
+          <span><span class="legend-dot" style="background: var(--amber);"></span><span class="c-cond">琥珀色</span>表示条件目标 \(\mathbf{f}(\mathbf{x}, t \mid \mathbf{z})\)</span>
+        </div>
+
+        <div class="key-insight" data-i18n="s2-result">
+          设 <span class="c-cond">\(\mathbf{f}(\mathbf{x}, t \mid \mathbf{z})\)</span> 为任意标量或向量函数，定义其后验条件期望
+          \(\htmlClass{c-marg}{\mathbf{g}(\mathbf{x}, t)} = \mathbb{E}_{p_t(\mathbf{z}\mid\mathbf{x})}[\htmlClass{c-cond}{\mathbf{f}(\mathbf{x}, t \mid \mathbf{z})}]\)。
+          对任意参数化模型 \(\mathbf{g}_\theta(\mathbf{x}, t)\)，条件匹配损失 <span class="c-cond">\(\mathcal{L}_{\mathbf{f}}(\theta)\)</span> 与边缘匹配损失 <span class="c-marg">\(\mathcal{L}_{\mathbf{g}}(\theta)\)</span> 仅相差一个与 \(\theta\) 无关的加性常数，因此二者梯度完全相同。
+        </div>
+
+        <div class="equation">
+          \[\begin{aligned}
+            \htmlClass{c-cond}{\mathcal{L}_{\mathbf{f}}(\theta)} &= \mathbb{E}_{p(t,\mathbf{z},\mathbf{x})}\!\left[\left\|\htmlClass{c-cond}{\mathbf{f}(\mathbf{x}, t \mid \mathbf{z})} - \mathbf{g}_\theta(\mathbf{x}, t)\right\|^2\right] \\[4pt]
+            \htmlClass{c-marg}{\mathcal{L}_{\mathbf{g}}(\theta)} &= \mathbb{E}_{p(t,\mathbf{x})}\!\left[\left\|\htmlClass{c-marg}{\mathbf{g}(\mathbf{x}, t)} - \mathbf{g}_\theta(\mathbf{x}, t)\right\|^2\right] = \htmlClass{c-cond}{\mathcal{L}_{\mathbf{f}}(\theta)} - C
+          \end{aligned}\]
+        </div>
+
+        <p class="notation-lead" data-i18n="s2-intuition">
+          从几何上看，这正是 \(L^2\) 空间中的正交投影（勾股定理）：给定 \((\mathbf{x}, t)\) 时，均方误差的理论最优预测器恰好是条件期望 \(\mathbb{E}[\htmlClass{c-cond}{\mathbf{f}} \mid \mathbf{x}, t] = \htmlClass{c-marg}{\mathbf{g}(\mathbf{x}, t)}\)，两者的差值 \(C\) 即条件方差，与模型参数 \(\theta\) 无关。
+        </p>
+
+        <details class="details-block" open>
+          <summary data-i18n="s2-proof-sum">展开梯度等价性的完整推导</summary>
+          <p data-i18n="s2-proof-p1">
+            展开<span class="c-marg">边缘匹配损失 \(\mathcal{L}_{\mathbf{g}}(\theta)\)</span> 的梯度，丢掉与模型参数 \(\theta\) 无关的边缘模长项，剩下模型与边缘目标的内积以及模型模长：
+          </p>
+          <div class="equation">
+            \[\begin{aligned}
+              \nabla_\theta \htmlClass{c-marg}{\mathcal{L}_{\mathbf{g}}(\theta)}
+              &= \nabla_\theta \mathbb{E}_{p(t), p_t(\mathbf{x})}\!\left[\htmlClass{c-muted}{\cancel{\|\mathbf{g}(\mathbf{x}, t)\|^2}} - 2\left\langle\htmlClass{c-marg}{\mathbf{g}(\mathbf{x}, t)}, \mathbf{g}_\theta(\mathbf{x}, t)\right\rangle + \|\mathbf{g}_\theta(\mathbf{x}, t)\|^2\right] \\
+              &= \nabla_\theta \mathbb{E}_{p(t), p_t(\mathbf{x})}\!\left[-2\left\langle\htmlClass{c-marg}{\mathbf{g}(\mathbf{x}, t)}, \mathbf{g}_\theta(\mathbf{x}, t)\right\rangle + \|\mathbf{g}_\theta(\mathbf{x}, t)\|^2\right]
+            \end{aligned}\]
+          </div>
+
+          <p data-i18n="s2-proof-p2">同样展开并化简<span class="c-cond">条件匹配损失 \(\mathcal{L}_{\mathbf{f}}(\theta)\)</span> 的梯度：</p>
+          <div class="equation">
+            \[\begin{aligned}
+              \nabla_\theta \htmlClass{c-cond}{\mathcal{L}_{\mathbf{f}}(\theta)}
+              = \nabla_\theta \mathbb{E}_{p(t), p(\mathbf{z}), p_t(\mathbf{x}\mid\mathbf{z})}\!\left[-2\left\langle\htmlClass{c-cond}{\mathbf{f}(\mathbf{x}, t \mid \mathbf{z})}, \mathbf{g}_\theta(\mathbf{x}, t)\right\rangle + \|\mathbf{g}_\theta(\mathbf{x}, t)\|^2\right]
+            \end{aligned}\]
+          </div>
+
+          <p data-i18n="s2-proof-p3">
+            两式中模型模长项完全相同：
+            \(\mathbb{E}_{p_t(\mathbf{x})}\|\mathbf{g}_\theta(\mathbf{x}, t)\|^2 = \mathbb{E}_{p(\mathbf{z})p_t(\mathbf{x}\mid\mathbf{z})}\|\mathbf{g}_\theta(\mathbf{x}, t)\|^2\)。
+            对于模型与目标的内积项，代入 <span class="c-marg">\(\mathbf{g}(\mathbf{x}, t)\)</span> 的定义并利用全期望公式即得：
+          </p>
+          <div class="equation">
+            \[\begin{aligned}
+              \mathbb{E}_{p_t(\mathbf{x})}\!\left\langle\htmlClass{c-marg}{\mathbf{g}(\mathbf{x}, t)}, \mathbf{g}_\theta(\mathbf{x}, t)\right\rangle
+              &= \int \left\langle \int \frac{p_t(\mathbf{x}\mid\mathbf{z})p(\mathbf{z})}{p_t(\mathbf{x})}\,\htmlClass{c-cond}{\mathbf{f}(\mathbf{x}, t \mid \mathbf{z})}\,\mathrm{d}\mathbf{z},\; \mathbf{g}_\theta(\mathbf{x}, t) \right\rangle p_t(\mathbf{x})\,\mathrm{d}\mathbf{x} \\
+              &= \iint \left\langle \htmlClass{c-cond}{\mathbf{f}(\mathbf{x}, t \mid \mathbf{z})},\; \mathbf{g}_\theta(\mathbf{x}, t) \right\rangle p_t(\mathbf{x}\mid\mathbf{z})p(\mathbf{z})\,\mathrm{d}\mathbf{z}\,\mathrm{d}\mathbf{x} \\
+              &= \mathbb{E}_{p(\mathbf{z}), p_t(\mathbf{x}\mid\mathbf{z})}\!\left\langle \htmlClass{c-cond}{\mathbf{f}(\mathbf{x}, t \mid \mathbf{z})},\; \mathbf{g}_\theta(\mathbf{x}, t) \right\rangle. \quad \blacksquare
+            \end{aligned}\]
+          </div>
+        </details>
+      </section>
+
+      <!-- Section 3: Five Instances -->
+      <section class="section" id="instances">
+        <div class="section-intro">
+          <h2 data-i18n="s3-h2">五大实例化：统一匹配家族</h2>
+          <p data-i18n="s3-p1">
+            只要为目标<span class="c-marg">边缘量 \(\mathbf{g}(\mathbf{x}, t)\)</span> 找到合适的条件变量 \(\mathbf{z}\) 与解析<span class="c-cond">条件目标 \(\mathbf{f}(\mathbf{x}, t \mid \mathbf{z})\)</span>，即可直接套用上述等价性。下表汇总了五类代表性工作：
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="matching-table">
+            <thead>
+              <tr>
+                <th data-i18n="th-method">方法 / 任务</th>
+                <th data-i18n="th-z">条件变量 \(\mathbf{z}\)</th>
+                <th data-i18n="th-f"><span class="c-cond">条件目标 \(\mathbf{f}(\mathbf{x}, t \mid \mathbf{z})\)</span></th>
+                <th data-i18n="th-g"><span class="c-marg">边缘目标 \(\mathbf{g}(\mathbf{x}, t)\)</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-i18n="td-dsm"><strong>去噪得分匹配</strong><sup class="ref-index"><a href="#ref-dsm" aria-label="Reference 1">1</a>,<a href="#ref-scoresde" aria-label="Reference 2">2</a></sup><span class="method-sub">Diffusion / DSM</span></td>
+                <td>\(\mathbf{x}_1 \sim p_1\)</td>
+                <td class="c-cond">\(\nabla_{\mathbf{x}} \log p_t(\mathbf{x} \mid \mathbf{x}_1)\)</td>
+                <td class="c-marg">\(\nabla_{\mathbf{x}} \log p_t(\mathbf{x})\)</td>
+              </tr>
+              <tr>
+                <td data-i18n="td-fm"><strong>流匹配</strong><sup class="ref-index"><a href="#ref-fm" aria-label="Reference 3">3</a>,<a href="#ref-rf" aria-label="Reference 4">4</a></sup><span class="method-sub">Flow Matching（线性插值路径）</span></td>
+                <td>\((\mathbf{x}_0, \mathbf{x}_1) \sim p_0 \times p_1\)</td>
+                <td class="c-cond">\(\mathbf{x}_1 - \mathbf{x}_0\)</td>
+                <td class="c-marg">\(\mathbf{v}(\mathbf{x}, t)\)</td>
+              </tr>
+              <tr>
+                <td data-i18n="td-abm"><strong>桥匹配</strong><sup class="ref-index"><a href="#ref-abm" aria-label="Reference 5">5</a></sup><span class="method-sub">Bridge Matching（布朗桥 / ABM）</span></td>
+                <td>\((\mathbf{x}_0, \mathbf{x}_1) \sim p_0 \times p_1\)</td>
+                <td class="c-cond">\(\mathbf{b}(\mathbf{x}, t \mid \mathbf{x}_0, \mathbf{x}_1) = \dfrac{\mathbf{x}_1 - \mathbf{x}}{1 - t}\)</td>
+                <td class="c-marg">\(\mathbf{b}(\mathbf{x}, t)\)</td>
+              </tr>
+              <tr>
+                <td data-i18n="td-dre"><strong>时间得分 / 似然比估计</strong><sup class="ref-index"><a href="#ref-dre" aria-label="Reference 6">6</a></sup><span class="method-sub">Time Score / DRE</span></td>
+                <td>\(\mathbf{x}_1 \sim p_1\)</td>
+                <td class="c-cond">\(\partial_t \log p_t(\mathbf{x} \mid \mathbf{x}_1)\)</td>
+                <td class="c-marg">\(\partial_t \log p_t(\mathbf{x})\)</td>
+              </tr>
+              <tr>
+                <td data-i18n="td-scallop"><strong>散度匹配</strong><sup class="ref-index"><a href="#ref-scallop" aria-label="Reference 7">7</a></sup><span class="method-sub">SCALLOP</span></td>
+                <td>\(\mathbf{x}_1 \sim p_1\)</td>
+                <td class="c-cond">\(\mathbf{v}(\mathbf{x}, t)^\top \nabla_{\mathbf{x}}\log p_t(\mathbf{x}\mid\mathbf{x}_1) + \partial_t \log p_t(\mathbf{x}\mid\mathbf{x}_1)\)</td>
+                <td class="c-marg">\(-\nabla_{\mathbf{x}}\cdot\mathbf{v}(\mathbf{x}, t)\)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="properties">
+          <div>
+            <h3 data-i18n="s3-app1-h">应用一：时间得分与似然比估计</h3>
+            <p data-i18n="s3-app1-p">
+              余汉霖等人<sup class="ref-index"><a href="#ref-dre" aria-label="Reference 6">6</a></sup>通过条件概率路径直接匹配<span class="c-marg">时间得分 \(\partial_t \log p_t(\mathbf{x})\)</span>。训练完成后，沿时间轴积分即可得到高维对数似然比：
+              \(\log \frac{p_1(\mathbf{x})}{p_0(\mathbf{x})} = \int_0^1 \partial_t \log p_t(\mathbf{x})\,\mathrm{d}t\)，避免了传统判别式估计在分布重叠度低时的失效问题。
+            </p>
+          </div>
+          <div>
+            <h3 data-i18n="s3-app2-h">应用二：免 Hutchinson 的散度匹配</h3>
+            <p data-i18n="s3-app2-p">
+              在 SCALLOP<sup class="ref-index"><a href="#ref-scallop" aria-label="Reference 7">7</a></sup> 中，\(\mathbf{v}(\mathbf{x}, t)\) 由预训练流匹配模型给出。利用连续性方程 \(\htmlClass{c-marg}{-\nabla_{\mathbf{x}}\cdot\mathbf{v}(\mathbf{x}, t)} = \mathbf{v}(\mathbf{x}, t)^\top \nabla_{\mathbf{x}}\log p_t(\mathbf{x}) + \partial_t \log p_t(\mathbf{x})\)，即可绕开高方差的 Hutchinson 迹估计，直接用条件目标拟合向量场散度。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 4: Why Posterior Expectation Holds -->
+      <section class="section" id="why-posterior">
+        <div class="section-intro">
+          <h2 data-i18n="s4-h2">为什么它们都满足后验期望关系？</h2>
+          <p data-i18n="s4-p1">
+            上面的等价性只要求 \(\htmlClass{c-marg}{\mathbf{g}(\mathbf{x}, t)} = \mathbb{E}_{p_t(\mathbf{z}\mid\mathbf{x})}[\htmlClass{c-cond}{\mathbf{f}(\mathbf{x}, t \mid \mathbf{z})}]\)。真正值得追问的是：<strong>为什么边缘得分、边缘速度、边缘桥漂移和散度，都恰好等于对应条件量的后验期望？</strong> 答案可以归结为三条共同的结构：
+          </p>
+        </div>
+
+        <h3 data-i18n="s4-h3-1">1. 对数导数类（空间得分 &amp; 时间得分）：微分与积分的可交换性</h3>
+        <p data-i18n="s4-p2">
+          对任意作用于 \(p_t(\mathbf{x})\) 的线性微分算子 \(\mathcal{D}\)（取 \(\nabla_{\mathbf{x}}\) 即空间得分，取 \(\partial_t\) 即时间得分），利用对数导数恒等式 \(\mathcal{D}\log p = (\mathcal{D}p)/p\) 与微分积分交换即可一步得到：
+        </p>
+        <div class="equation">
+          \[\htmlClass{c-marg}{\mathcal{D}\log p_t(\mathbf{x})}
+            = \frac{\int \mathcal{D}p_t(\mathbf{x}\mid\mathbf{z})\,p(\mathbf{z})\,\mathrm{d}\mathbf{z}}{p_t(\mathbf{x})}
+            = \int \frac{p_t(\mathbf{x}\mid\mathbf{z})p(\mathbf{z})}{p_t(\mathbf{x})}\,\htmlClass{c-cond}{\mathcal{D}\log p_t(\mathbf{x}\mid\mathbf{z})}\,\mathrm{d}\mathbf{z}
+            = \mathbb{E}_{p_t(\mathbf{z}\mid\mathbf{x})}\!\left[\htmlClass{c-cond}{\mathcal{D}\log p_t(\mathbf{x}\mid\mathbf{z})}\right].\]
+        </div>
+
+        <h3 data-i18n="s4-h3-2">2. 动力学漂移类（流匹配 &amp; 桥匹配）：粒子通量的后验加权平均</h3>
+        <p data-i18n="s4-p3">
+          直觉上，在任意时空位置 \((\mathbf{x}, t)\)，来自不同条件轨迹 \(\mathbf{z}\) 的粒子会以各自的条件速度或条件漂移同时穿过该点，它们在当前位置所占的“人口比例”恰好就是后验分布 \(p_t(\mathbf{z} \mid \mathbf{x})\)。要让整体边缘密度的演化 \(p_t(\mathbf{x})\) 保持不变，该点处的净<span class="c-marg">边缘速度 \(\mathbf{v}(\mathbf{x}, t)\)</span>（或<span class="c-marg">边缘桥漂移 \(\mathbf{b}(\mathbf{x}, t)\)</span>）自然就是所有途经粒子的<span class="c-cond">条件速度 \(\mathbf{v}(\mathbf{x}, t \mid \mathbf{z})\)</span>（或<span class="c-cond">\(\mathbf{b}(\mathbf{x}, t \mid \mathbf{z})\)</span>）按后验权重做平均——即
+          \(\htmlClass{c-marg}{\mathbf{v}(\mathbf{x}, t)} = \mathbb{E}_{p_t(\mathbf{z}\mid\mathbf{x})}[\htmlClass{c-cond}{\mathbf{v}(\mathbf{x}, t \mid \mathbf{z})}]\)。
+          这一结论在连续性方程、Fokker–Planck 方程与 Markovian Projection<sup class="ref-index"><a href="#ref-abm" aria-label="Reference 5">5</a></sup> 下的严格推导，我们留到下一篇博客专门展开。
+        </p>
+
+        <h3 data-i18n="s4-h3-3">3. 线性组合类（散度估计 SCALLOP）：与 \(\mathbf{z}\) 无关的权重可自由进出期望</h3>
+        <p data-i18n="s4-p4">
+          由于预训练速度场 \(\mathbf{v}(\mathbf{x}, t)\) 仅依赖于 \((\mathbf{x}, t)\) 而不依赖于条件变量 \(\mathbf{z}\)，它可以直接提出后验期望 \(\mathbb{E}_{p_t(\mathbf{z}\mid\mathbf{x})}[\cdot]\)。结合第 1 条关于空间得分与时间得分的后验关系，立得 SCALLOP 的条件散度目标<sup class="ref-index"><a href="#ref-scallop" aria-label="Reference 7">7</a></sup>。
+        </p>
+
+        <p class="key-insight" data-i18n="s4-summary">
+          <strong>总结：</strong>“什么都能匹配”的本质，是<strong>线性算子在边缘化下保持后验期望结构</strong>，再叠加<strong>\(L^2\) 回归自动收敛到条件期望</strong>。每当你遇到一个难以直接计算的<span class="c-marg">边缘量</span>，不妨先问：它能否写成某个可计算<span class="c-cond">条件量</span>的后验期望？
+        </p>
+      </section>
+
+      <!-- References -->
+      <section class="section" id="references">
+        <h2 data-i18n="refs-h2">参考文献</h2>
+        <ol class="reference-list">
+          <li id="ref-dsm">
+            Pascal Vincent. <a href="https://doi.org/10.1162/NECO_a_00142" target="_blank" rel="noopener">A Connection Between Score Matching and Denoising Autoencoders</a>. Neural Computation, 2011.
+            <span class="ref-backlinks" data-reference="dsm"></span>
+          </li>
+          <li id="ref-scoresde">
+            Yang Song, Jascha Sohl-Dickstein, Diederik P. Kingma, Abhishek Kumar, Stefano Ermon, and Ben Poole. <a href="https://arxiv.org/abs/2011.13456" target="_blank" rel="noopener">Score-Based Generative Modeling through Stochastic Differential Equations</a>. ICLR 2021.
+            <span class="ref-backlinks" data-reference="scoresde"></span>
+          </li>
+          <li id="ref-fm">
+            Yaron Lipman, Ricky T. Q. Chen, Heli Ben-Hamu, Maximilian Nickel, and Matt Le. <a href="https://arxiv.org/abs/2210.02747" target="_blank" rel="noopener">Flow Matching for Generative Modeling</a>. ICLR 2023.
+            <span class="ref-backlinks" data-reference="fm"></span>
+          </li>
+          <li id="ref-rf">
+            Xingchao Liu, Chengyue Gong, and Qiang Liu. <a href="https://arxiv.org/abs/2209.03003" target="_blank" rel="noopener">Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow</a>. ICLR 2023.
+            <span class="ref-backlinks" data-reference="rf"></span>
+          </li>
+          <li id="ref-abm">
+            Valentin De Bortoli, Guan-Horng Liu, Tianrong Chen, Evangelos A. Theodorou, and Weilie Nie. <a href="https://arxiv.org/abs/2311.06978" target="_blank" rel="noopener">Augmented Bridge Matching</a>. arXiv:2311.06978, 2023.
+            <span class="ref-backlinks" data-reference="abm"></span>
+          </li>
+          <li id="ref-dre">
+            Hanlin Yu, Arto Klami, Aapo Hyvärinen, Anna Korba, and Omar Chehab. <a href="https://arxiv.org/abs/2502.02300" target="_blank" rel="noopener">Density Ratio Estimation with Conditional Probability Paths</a>. ICML 2025.
+            <span class="ref-backlinks" data-reference="dre"></span>
+          </li>
+          <li id="ref-scallop">
+            RuiKang OuYang, Hanlin Yu, Xinyue Ai, Yutong He, Nicholas M. Boffi, Pradeep Ravikumar, José Miguel Hernández-Lobato, and Max Simchowitz. <a href="https://arxiv.org/abs/2606.29110" target="_blank" rel="noopener">SCALLOP: Few-Step Boltzmann Generators via Scalable Likelihood Flow Maps</a>. arXiv:2606.29110, 2026.
+            <span class="ref-backlinks" data-reference="scallop"></span>
+          </li>
+        </ol>
+      </section>
+
+      <!-- Citation -->
+      <section class="citation" id="citation">
+        <div class="citation-head">
+          <h2 data-i18n="cite-h2">引用</h2>
+          <button type="button" class="copy-btn" id="copy-bibtex" data-i18n="copy-btn">复制 BibTeX</button>
+        </div>
+        <pre id="bibtex"><code>@misc{pan2026anythingmatching,
+  title={Anything Matching: Beyond Score and Flow Matching},
+  author={Pan, Jia-Shu},
+  year={2026},
+  howpublished={\url{https://panjiashu.github.io/anything-matching/}}
+}</code></pre>
+      </section>
+
+      <!-- Footer -->
+      <footer class="page-footer">
+        <span data-i18n="footer-title">Anything Matching：不止于得分和流匹配</span> · <a href="mailto:panjiashu@westlake.edu.cn">Contact</a> · <a href="/">panjiashu.github.io</a>.
+      </footer>
+    </main>
+
+    <!-- Sticky Right TOC -->
+    <aside class="page-toc" aria-label="目录">
+      <p class="toc-title" data-i18n="toc-title">目录</p>
+      <nav class="toc-links">
+        <a href="#overview" aria-current="location" data-i18n="toc-overview">TL;DR</a>
+        <a href="#motivation" data-i18n="toc-motivation">从得分与流匹配出发</a>
+        <a href="#matching" data-i18n="toc-matching">一般的匹配等价性</a>
+        <a href="#instances" data-i18n="toc-instances">五大实例化对比</a>
+        <a href="#why-posterior" data-i18n="toc-why">为什么存在后验期望关系？</a>
+        <a href="#references" data-i18n="toc-refs">参考文献</a>
+      </nav>
+    </aside>
+  </div>
+
+  <script>
+    const KATEX_OPTS = {
+      delimiters: [
+        { left: '\\[', right: '\\]', display: true },
+        { left: '\\(', right: '\\)', display: false }
+      ],
+      throwOnError: false,
+      strict: 'warn',
+      trust: (ctx) => ctx.command === '\\htmlClass'
+    };
+
+    function renderMath(el) {
+      if (window.renderMathInElement) {
+        renderMathInElement(el || document.body, KATEX_OPTS);
+      }
+    }
+
+    // 1. Bidirectional reference backlinks
+    function updateReferenceBacklinks() {
+      const isZh = document.documentElement.lang.startsWith('zh');
+      document.querySelectorAll('.ref-backlinks').forEach(group => {
+        const key = group.dataset.reference;
+        const links = Array.from(document.querySelectorAll('.ref-index a[href="#ref-' + key + '"]'));
+        group.replaceChildren();
+        links.forEach((link, i) => {
+          link.id = 'cite-' + key + '-' + (i + 1);
+          const back = document.createElement('a');
+          back.href = '#' + link.id;
+          back.textContent = links.length === 1 ? '↩' : '↩' + (i + 1);
+          back.title = isZh ? '返回引用处' : 'Back to citation';
+          back.setAttribute('aria-label', back.title + ' ' + (i + 1));
+          group.append(back);
+        });
+      });
+    }
+
+    // 2. Bilingual translations (zh <-> en)
+    const EN_TRANSLATIONS = {
+      'hero-title': '<span>Anything Matching</span>: Beyond Score and Flow Matching',
+      'hero-sub': 'Beyond scores and velocity fields, what other marginal quantities can we learn via conditional matching?',
+      'meta-date': 'December 2026',
+      'meta-read': '5 min read',
+      'toc-prefix': 'Contents · ',
+      'toc-title': 'Contents',
+      'toc-overview': 'TL;DR',
+      'toc-motivation': 'Beyond Score & Flow',
+      'toc-matching': 'General Matching Equivalence',
+      'toc-instances': 'Five Instances',
+      'toc-why': 'Why Posterior Expectation?',
+      'toc-refs': 'References',
+      'tldr': 'A core trick in diffusion and flow matching is replacing an intractable <span class="c-marg">marginal target</span> with a tractable <span class="c-cond">conditional target</span>. This mechanism is not unique to scores or velocities: whenever a <span class="c-marg">marginal quantity \\(\\mathbf{g}(\\mathbf{x}, t)\\)</span> equals the posterior expectation of some tractable <span class="c-cond">conditional function \\(\\mathbf{f}(\\mathbf{x}, t \\mid \\mathbf{z})\\)</span> under \\(p_t(\\mathbf{z} \\mid \\mathbf{x})\\), their \\(L^2\\) matching losses differ only by a parameter-independent constant. This unifies <strong>denoising score matching, flow matching, bridge matching, time-score (density ratio) estimation, and divergence matching</strong>.',
+      's1-h2': 'Beyond Score and Flow Matching',
+      's1-p1': 'Readers familiar with diffusion models<sup class="ref-index"><a href="#ref-dsm" aria-label="Reference 1">1</a>,<a href="#ref-scoresde" aria-label="Reference 2">2</a></sup> and flow matching<sup class="ref-index"><a href="#ref-fm" aria-label="Reference 3">3</a>,<a href="#ref-rf" aria-label="Reference 4">4</a></sup> know the classic argument: because the <span class="c-marg">marginal score \\(\\mathbf{s}(\\mathbf{x}, t)\\)</span> or <span class="c-marg">marginal velocity \\(\\mathbf{v}(\\mathbf{x}, t)\\)</span> is intractable, we introduce a conditioning variable \\(\\mathbf{z}\\) satisfying:',
+      's1-li1': 'The joint distribution \\(p(t, \\mathbf{z}, \\mathbf{x})\\) can be sampled directly;',
+      's1-li2': 'The <span class="c-cond">conditional score \\(\\mathbf{s}(\\mathbf{x}, t \\mid \\mathbf{z})\\)</span> or <span class="c-cond">conditional velocity \\(\\mathbf{v}(\\mathbf{x}, t \\mid \\mathbf{z})\\)</span> can be evaluated in closed form.',
+      's1-p2': 'One then shows that the marginal and conditional matching losses have identical gradients with respect to model parameters \\(\\theta\\). A natural question follows: <strong>beyond scores and velocities, what else can be matched?</strong>',
+      's1-notation': '<strong>Notation:</strong> Throughout this post, let \\(t \\in [0, 1]\\), with prior/noise distribution \\(p_0\\) (e.g., \\(\\mathcal{N}(\\mathbf{0}, \\mathbf{I})\\)), target data distribution \\(p_1\\), joint sampling distribution \\(p(t, \\mathbf{z}, \\mathbf{x}) = p(t)p(\\mathbf{z})p_t(\\mathbf{x} \\mid \\mathbf{z})\\), and marginal probability path \\(p_t(\\mathbf{x}) = \\int p_t(\\mathbf{x} \\mid \\mathbf{z}) p(\\mathbf{z})\\,\\mathrm{d}\\mathbf{z}\\).',
+      's2-h2': 'General Matching Equivalence',
+      's2-credit': '<strong>Attribution:</strong> The general matching formulation below is due to Hanlin Yu’s work <em>Density Ratio Estimation with Conditional Probability Paths</em><sup class="ref-index"><a href="#ref-dre" aria-label="Reference 6">6</a></sup>. Abstracting conditional scores and velocities to an arbitrary scalar- or vector-valued function, the exact same equivalence holds:',
+      'color-legend': '<span><span class="legend-dot" style="background: var(--home-accent);"></span><span class="c-marg">Blue</span> denotes marginal target \\(\\mathbf{g}(\\mathbf{x}, t)\\)</span><span><span class="legend-dot" style="background: var(--amber);"></span><span class="c-cond">Amber</span> denotes conditional target \\(\\mathbf{f}(\\mathbf{x}, t \\mid \\mathbf{z})\\)</span>',
+      's2-result': 'Let <span class="c-cond">\\(\\mathbf{f}(\\mathbf{x}, t \\mid \\mathbf{z})\\)</span> be any scalar- or vector-valued function, and define its posterior expectation \\(\\htmlClass{c-marg}{\\mathbf{g}(\\mathbf{x}, t)} = \\mathbb{E}_{p_t(\\mathbf{z}\\mid\\mathbf{x})}[\\htmlClass{c-cond}{\\mathbf{f}(\\mathbf{x}, t \\mid \\mathbf{z})}]\\). For any parameterized model \\(\\mathbf{g}_\\theta(\\mathbf{x}, t)\\), the conditional matching loss <span class="c-cond">\\(\\mathcal{L}_{\\mathbf{f}}(\\theta)\\)</span> and marginal matching loss <span class="c-marg">\\(\\mathcal{L}_{\\mathbf{g}}(\\theta)\\)</span> differ only by a constant independent of \\(\\theta\\), and therefore share identical gradients.',
+      's2-intuition': 'Geometrically, this is orthogonal projection in \\(L^2\\) (the Pythagorean theorem): given \\((\\mathbf{x}, t)\\), the Bayes-optimal MSE predictor is the conditional expectation \\(\\mathbb{E}[\\htmlClass{c-cond}{\\mathbf{f}} \\mid \\mathbf{x}, t] = \\htmlClass{c-marg}{\\mathbf{g}(\\mathbf{x}, t)}\\), and the gap \\(C\\) is simply the conditional variance, which does not depend on \\(\\theta\\).',
+      's2-proof-sum': 'Show full gradient equivalence derivation',
+      's2-proof-p1': 'Expanding the gradient of the <span class="c-marg">marginal loss \\(\\mathcal{L}_{\\mathbf{g}}(\\theta)\\)</span> and dropping the \\(\\theta\\)-independent marginal norm term leaves the inner product and the model norm:',
+      's2-proof-p2': 'Expanding and simplifying the <span class="c-cond">conditional matching loss \\(\\mathcal{L}_{\\mathbf{f}}(\\theta)\\)</span> in the same way:',
+      's2-proof-p3': 'The model norm terms are identical: \\(\\mathbb{E}_{p_t(\\mathbf{x})}\\|\\mathbf{g}_\\theta(\\mathbf{x}, t)\\|^2 = \\mathbb{E}_{p(\\mathbf{z})p_t(\\mathbf{x}\\mid\\mathbf{z})}\\|\\mathbf{g}_\\theta(\\mathbf{x}, t)\\|^2\\). For the inner product between the model and target, substituting the definition of <span class="c-marg">\\(\\mathbf{g}(\\mathbf{x}, t)\\)</span> and applying the law of total expectation yields:',
+      's3-h2': 'Five Instances Under One Roof',
+      's3-p1': 'Whenever a <span class="c-marg">marginal quantity \\(\\mathbf{g}(\\mathbf{x}, t)\\)</span> can be expressed as the posterior expectation of a tractable <span class="c-cond">conditional target \\(\\mathbf{f}(\\mathbf{x}, t \\mid \\mathbf{z})\\)</span>, the equivalence applies immediately:',
+      'th-method': 'Method / Task',
+      'th-z': 'Conditioning \\(\\mathbf{z}\\)',
+      'th-f': '<span class="c-cond">Conditional target \\(\\mathbf{f}(\\mathbf{x}, t \\mid \\mathbf{z})\\)</span>',
+      'th-g': '<span class="c-marg">Marginal target \\(\\mathbf{g}(\\mathbf{x}, t)\\)</span>',
+      'td-dsm': '<strong>Denoising Score Matching</strong><sup class="ref-index"><a href="#ref-dsm" aria-label="Reference 1">1</a>,<a href="#ref-scoresde" aria-label="Reference 2">2</a></sup><span class="method-sub">Diffusion / DSM</span>',
+      'td-fm': '<strong>Flow Matching</strong><sup class="ref-index"><a href="#ref-fm" aria-label="Reference 3">3</a>,<a href="#ref-rf" aria-label="Reference 4">4</a></sup><span class="method-sub">Linear interpolation path</span>',
+      'td-abm': '<strong>Bridge Matching</strong><sup class="ref-index"><a href="#ref-abm" aria-label="Reference 5">5</a></sup><span class="method-sub">Brownian bridge / ABM</span>',
+      'td-dre': '<strong>Time Score / Density Ratio</strong><sup class="ref-index"><a href="#ref-dre" aria-label="Reference 6">6</a></sup><span class="method-sub">Conditional Probability Paths</span>',
+      'td-scallop': '<strong>Divergence Matching</strong><sup class="ref-index"><a href="#ref-scallop" aria-label="Reference 7">7</a></sup><span class="method-sub">SCALLOP</span>',
+      's3-app1-h': 'Application 1: Time Score & Density Ratio Estimation',
+      's3-app1-p': 'Yu et al.<sup class="ref-index"><a href="#ref-dre" aria-label="Reference 6">6</a></sup> match the <span class="c-marg">time score \\(\\partial_t \\log p_t(\\mathbf{x})\\)</span> along conditional probability paths. Integrating the learned time score over \\(t \\in [0, 1]\\) recovers the high-dimensional log density ratio \\(\\log \\frac{p_1(\\mathbf{x})}{p_0(\\mathbf{x})} = \\int_0^1 \\partial_t \\log p_t(\\mathbf{x})\\,\\mathrm{d}t\\).',
+      's3-app2-h': 'Application 2: Hutchinson-Free Divergence Matching',
+      's3-app2-p': 'In SCALLOP<sup class="ref-index"><a href="#ref-scallop" aria-label="Reference 7">7</a></sup>, \\(\\mathbf{v}(\\mathbf{x}, t)\\) is given by a pretrained flow matching model. Using the continuity equation \\(\\htmlClass{c-marg}{-\\nabla_{\\mathbf{x}}\\cdot\\mathbf{v}(\\mathbf{x}, t)} = \\mathbf{v}(\\mathbf{x}, t)^\\top \\nabla_{\\mathbf{x}}\\log p_t(\\mathbf{x}) + \\partial_t \\log p_t(\\mathbf{x})\\), one avoids high-variance Hutchinson trace estimation and matches the divergence directly.',
+      's4-h2': 'Why Does the Posterior Expectation Relation Hold?',
+      's4-p1': 'The equivalence above only requires \\(\\htmlClass{c-marg}{\\mathbf{g}(\\mathbf{x}, t)} = \\mathbb{E}_{p_t(\\mathbf{z}\\mid\\mathbf{x})}[\\htmlClass{c-cond}{\\mathbf{f}(\\mathbf{x}, t \\mid \\mathbf{z})}]\\). Why do marginal scores, velocities, bridge drifts, and divergences all satisfy this exact identity? The reason boils down to three common structures:',
+      's4-h3-1': '1. Log-Derivatives (Spatial Score & Time Score): Differentiating Under the Integral',
+      's4-p2': 'For any linear differential operator \\(\\mathcal{D}\\) acting on \\(p_t(\\mathbf{x})\\) (\\(\\nabla_{\\mathbf{x}}\\) for spatial score, \\(\\partial_t\\) for time score), using \\(\\mathcal{D}\\log p = (\\mathcal{D}p)/p\\) and exchanging differentiation with integration gives the identity in one line:',
+      's4-h3-2': '2. Dynamical Drifts (Flow Matching & Bridge Matching): Posterior-Weighted Flux',
+      's4-p3': 'Intuitively, at any spacetime point \\((\\mathbf{x}, t)\\), particles from different conditional paths \\(\\mathbf{z}\\) pass through \\(\\mathbf{x}\\) simultaneously, with their relative shares given by the posterior \\(p_t(\\mathbf{z} \\mid \\mathbf{x})\\). To preserve the same marginal density evolution \\(p_t(\\mathbf{x})\\), the net <span class="c-marg">marginal velocity \\(\\mathbf{v}(\\mathbf{x}, t)\\)</span> (or <span class="c-marg">bridge drift \\(\\mathbf{b}(\\mathbf{x}, t)\\)</span>) must be the posterior-weighted average of those <span class="c-cond">conditional velocities \\(\\mathbf{v}(\\mathbf{x}, t \\mid \\mathbf{z})\\)</span> (or <span class="c-cond">\\(\\mathbf{b}(\\mathbf{x}, t \\mid \\mathbf{z})\\)</span>): \\(\\htmlClass{c-marg}{\\mathbf{v}(\\mathbf{x}, t)} = \\mathbb{E}_{p_t(\\mathbf{z}\\mid\\mathbf{x})}[\\htmlClass{c-cond}{\\mathbf{v}(\\mathbf{x}, t \\mid \\mathbf{z})}]\\). We will cover the rigorous derivation via the continuity equation, the Fokker–Planck equation, and Markovian projection<sup class="ref-index"><a href="#ref-abm" aria-label="Reference 5">5</a></sup> in the next post.',
+      's4-h3-3': '3. Linear Combinations (Divergence in SCALLOP): \\(\\mathbf{z}\\)-Independent Weights Factor Out',
+      's4-p4': 'Because the pretrained velocity \\(\\mathbf{v}(\\mathbf{x}, t)\\) depends only on \\((\\mathbf{x}, t)\\) and not on \\(\\mathbf{z}\\), it moves freely outside \\(\\mathbb{E}_{p_t(\\mathbf{z}\\mid\\mathbf{x})}[\\cdot]\\). Combining this with (1) for the spatial and time scores immediately yields SCALLOP’s conditional divergence target<sup class="ref-index"><a href="#ref-scallop" aria-label="Reference 7">7</a></sup>.',
+      's4-summary': '<strong>Takeaway:</strong> “Anything matching” comes down to two simple ingredients: <strong>linear operators preserve posterior expectation under marginalization</strong>, and <strong>\\(L^2\\) regression converges to the conditional expectation</strong>. Whenever you face an intractable <span class="c-marg">marginal quantity</span>, ask first whether it is the posterior expectation of a tractable <span class="c-cond">conditional one</span>.',
+      'refs-h2': 'References',
+      'cite-h2': 'Citation',
+      'copy-btn': 'Copy BibTeX',
+      'footer-title': 'Anything Matching: Beyond Score and Flow Matching'
+    };
+
+    const i18nNodes = Array.from(document.querySelectorAll('[data-i18n]'));
+    const zhCache = new Map();
+    i18nNodes.forEach(node => { zhCache.set(node, node.innerHTML); });
+
+    const langBtn = document.getElementById('language-toggle');
+    let currentLang = 'zh';
+
+    // 3. Theme toggle (System / Light / Dark)
+    const themeBtn = document.getElementById('light-toggle');
+    const themeLabel = themeBtn.querySelector('.theme-label');
+    const themeOrder = ['system', 'light', 'dark'];
+    const themeLabels = {
+      zh: { system: '系统', light: '浅色', dark: '深色' },
+      en: { system: 'System', light: 'Light', dark: 'Dark' }
+    };
+    let themeSetting = document.documentElement.dataset.themeSetting || 'system';
+
+    function applyTheme(setting) {
+      themeSetting = setting;
+      document.documentElement.dataset.themeSetting = setting;
+      document.documentElement.dataset.theme = setting === 'system'
+        ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+        : setting;
+      themeLabel.textContent = themeLabels[currentLang][setting];
+      themeBtn.setAttribute('aria-label', currentLang === 'zh' ? '切换颜色主题' : 'Change color theme');
+      try { localStorage.setItem('theme', setting); } catch (e) {}
+    }
+
+    // 4. TOC active-section tracking
+    const tocLinks = Array.from(document.querySelectorAll('.page-toc .toc-links a'));
+    const sections = tocLinks.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+    const currentLabel = document.getElementById('current-section');
+    let activeSectionId = 'overview';
+
+    function setActiveSection(id) {
+      activeSectionId = id;
+      tocLinks.forEach(a => {
+        const active = a.getAttribute('href') === '#' + id;
+        if (active) {
+          a.setAttribute('aria-current', 'location');
+          if (currentLabel) currentLabel.textContent = a.textContent;
+        } else {
+          a.removeAttribute('aria-current');
+        }
+      });
+    }
+
+    function setLanguage(lang) {
+      currentLang = lang === 'en' ? 'en' : 'zh';
+      document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
+      document.title = currentLang === 'zh'
+        ? 'Anything Matching：不止于得分和流匹配'
+        : 'Anything Matching: Beyond Score and Flow Matching';
+
+      i18nNodes.forEach(node => {
+        const key = node.dataset.i18n;
+        if (currentLang === 'en' && EN_TRANSLATIONS[key] !== undefined) {
+          node.innerHTML = EN_TRANSLATIONS[key];
+        } else {
+          node.innerHTML = zhCache.get(node);
+        }
+        renderMath(node);
+      });
+
+      langBtn.textContent = currentLang === 'zh' ? 'English' : '中文';
+      langBtn.setAttribute('aria-label', currentLang === 'zh' ? 'Switch to English' : '切换到中文');
+      applyTheme(themeSetting);
+      updateReferenceBacklinks();
+      setActiveSection(activeSectionId);
+      try { localStorage.setItem('homepage-language', currentLang); } catch (e) {}
+    }
+
+    langBtn.addEventListener('click', () => setLanguage(currentLang === 'zh' ? 'en' : 'zh'));
+    themeBtn.addEventListener('click', () => {
+      const next = themeOrder[(themeOrder.indexOf(themeSetting) + 1) % themeOrder.length];
+      applyTheme(next);
+    });
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      if (themeSetting === 'system') applyTheme('system');
+    });
+
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(entries => {
+        const visible = entries.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length) setActiveSection(visible[0].target.id);
+      }, { rootMargin: '-84px 0px -65% 0px', threshold: 0 });
+      sections.forEach(s => observer.observe(s));
+    }
+
+    // 5. Click-to-copy BibTeX
+    const copyBtn = document.getElementById('copy-bibtex');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', async () => {
+        const text = document.getElementById('bibtex').textContent.trim();
+        let ok = false;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            ok = true;
+          }
+        } catch (e) {}
+        if (!ok) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { ok = document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(ta);
+        }
+        copyBtn.textContent = ok
+          ? (currentLang === 'zh' ? '已复制 ✓' : 'Copied ✓')
+          : (currentLang === 'zh' ? '复制失败' : 'Copy failed');
+        setTimeout(() => {
+          copyBtn.textContent = currentLang === 'zh' ? '复制 BibTeX' : 'Copy BibTeX';
+        }, 1600);
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      let initial = 'zh';
+      try { initial = localStorage.getItem('homepage-language') || 'zh'; } catch (e) {}
+      const requested = new URLSearchParams(location.search).get('lang');
+      setLanguage(requested || initial);
+      renderMath(document.body);
+    });
+  </script>
+</body>
+</html>
