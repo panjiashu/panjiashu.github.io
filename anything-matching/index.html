@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Anything Matching：不止于得分和流匹配</title>
+  <title>匹配的艺术：不止于得分与流</title>
   <meta name="description" content="从条件期望与 L2 投影出发，将去噪得分匹配、流匹配、桥匹配、时间得分（似然比估计）与散度估计纳入同一个极简框架。" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23315f8c'/%3E%3Cpath d='M6 22L16 8L26 22M10 17H22' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700&amp;display=swap" />
@@ -366,7 +366,7 @@
   <!-- Site Navigation -->
   <header class="site-nav">
     <div class="nav-inner">
-      <a class="brand" href="#top">Anything Matching</a>
+      <a class="brand" href="#top" data-i18n="brand">匹配的艺术</a>
       <nav class="nav-actions" aria-label="Site navigation">
         <a href="/" data-i18n="nav-home">首页</a>
         <a href="/projects/" data-i18n="nav-projects">项目</a>
@@ -387,7 +387,7 @@
   <!-- Lightweight Blog Hero -->
   <div class="hero">
     <div class="hero-inner">
-      <h1 data-i18n="hero-title"><span>Anything Matching</span>：不止于得分和流匹配</h1>
+      <h1 data-i18n="hero-title"><span>匹配的艺术</span>：不止于得分与流</h1>
       <p class="subtitle" data-i18n="hero-sub">除了得分函数和速度场，还有哪些边缘量可以通过条件匹配直接学习？</p>
       <div class="blog-meta">
         <span>Jia-Shu Pan</span>
@@ -411,7 +411,7 @@
           <a href="#overview" data-i18n="toc-overview">TL;DR</a>
           <a href="#motivation" data-i18n="toc-motivation">从得分与流匹配出发</a>
           <a href="#matching" data-i18n="toc-matching">一般的匹配等价性</a>
-          <a href="#instances" data-i18n="toc-instances">五大实例化对比</a>
+          <a href="#instances" data-i18n="toc-instances">六大实例化对比</a>
           <a href="#why-posterior" data-i18n="toc-why">为什么存在后验期望关系？</a>
           <a href="#references" data-i18n="toc-refs">参考文献</a>
         </nav>
@@ -421,7 +421,7 @@
       <section class="overview" id="overview">
         <p class="section-number">TL;DR</p>
         <p data-i18n="tldr">
-          扩散模型与流匹配的核心技巧是“用可计算的<span class="c-cond">条件目标</span>替代不可计算的<span class="c-marg">边缘目标</span>”。这一机制并非得分或速度场的特权：只要目标<span class="c-marg">边缘量 \(\mathbf{g}(\mathbf{x}, t)\)</span> 可以写成某个可计算<span class="c-cond">条件量 \(\mathbf{f}(\mathbf{x}, t \mid \mathbf{z})\)</span> 关于后验 \(p_t(\mathbf{z} \mid \mathbf{x})\) 的条件期望，二者的 \(L^2\) 匹配损失就仅差一个与模型无关的常数。基于这一视角，我们可以把<strong>去噪得分匹配、流匹配、桥匹配、时间得分（似然比估计）与散度估计</strong>纳入同一个框架，并讨论这些量为何天然满足后验期望关系。
+          扩散模型与流匹配的核心技巧是“用可计算的<span class="c-cond">条件目标</span>替代不可计算的<span class="c-marg">边缘目标</span>”。这一机制并非得分或速度场的特权：只要目标<span class="c-marg">边缘量 \(\mathbf{g}(\mathbf{x}, t)\)</span> 可以写成某个可计算<span class="c-cond">条件量 \(\mathbf{f}(\mathbf{x}, t \mid \mathbf{z})\)</span> 关于后验 \(p_t(\mathbf{z} \mid \mathbf{x})\) 的条件期望，二者的 \(L^2\) 匹配损失就仅差一个与模型无关的常数。基于这一视角，我们可以把<strong>去噪得分匹配、流匹配、桥匹配、时间得分（似然比估计）、散度估计与软价值函数</strong>纳入同一个框架，并讨论这些量为何天然满足后验期望关系。
         </p>
       </section>
 
@@ -513,12 +513,12 @@
         </details>
       </section>
 
-      <!-- Section 3: Five Instances -->
+      <!-- Section 3: Six Instances -->
       <section class="section" id="instances">
         <div class="section-intro">
-          <h2 data-i18n="s3-h2">五大实例化：统一匹配家族</h2>
+          <h2 data-i18n="s3-h2">六大实例化：统一匹配家族</h2>
           <p data-i18n="s3-p1">
-            只要为目标<span class="c-marg">边缘量 \(\mathbf{g}(\mathbf{x}, t)\)</span> 找到合适的条件变量 \(\mathbf{z}\) 与解析<span class="c-cond">条件目标 \(\mathbf{f}(\mathbf{x}, t \mid \mathbf{z})\)</span>，即可直接套用上述等价性。下表汇总了五类代表性工作：
+            只要为目标<span class="c-marg">边缘量 \(\mathbf{g}(\mathbf{x}, t)\)</span> 找到合适的条件变量 \(\mathbf{z}\) 与解析<span class="c-cond">条件目标 \(\mathbf{f}(\mathbf{x}, t \mid \mathbf{z})\)</span>，即可直接套用上述等价性。下表汇总了六类代表性目标：
           </p>
         </div>
 
@@ -563,25 +563,34 @@
                 <td class="c-cond">\(\mathbf{v}(\mathbf{x}, t)^\top \nabla_{\mathbf{x}}\log p_t(\mathbf{x}\mid\mathbf{x}_1) + \partial_t \log p_t(\mathbf{x}\mid\mathbf{x}_1)\)</td>
                 <td class="c-marg">\(-\nabla_{\mathbf{x}}\cdot\mathbf{v}(\mathbf{x}, t)\)</td>
               </tr>
+              <tr>
+                <td data-i18n="td-value"><strong>软价值函数</strong><span class="method-sub">Soft Value / Reward Guidance</span></td>
+                <td>\(\mathbf{x}_1 \sim p_1\)</td>
+                <td class="c-cond">\(\exp\!\left(r(\mathbf{x}_1)/\beta\right)\)</td>
+                <td class="c-marg">\(V(\mathbf{x}, t)\)</td>
+              </tr>
             </tbody>
           </table>
         </div>
 
         <div class="properties">
           <div>
-            <h3 data-i18n="s3-app1-h">应用一：时间得分与似然比估计</h3>
+            <h3 data-i18n="s3-app1-h">时间得分与似然比估计</h3>
             <p data-i18n="s3-app1-p">
               余汉霖等人<sup class="ref-index"><a href="#ref-dre" aria-label="Reference 6">6</a></sup>通过条件概率路径直接匹配<span class="c-marg">时间得分 \(\partial_t \log p_t(\mathbf{x})\)</span>。训练完成后，沿时间轴积分即可得到高维对数似然比：
               \(\log \frac{p_1(\mathbf{x})}{p_0(\mathbf{x})} = \int_0^1 \partial_t \log p_t(\mathbf{x})\,\mathrm{d}t\)，避免了传统判别式估计在分布重叠度低时的失效问题。
             </p>
           </div>
           <div>
-            <h3 data-i18n="s3-app2-h">应用二：免 Hutchinson 的散度匹配</h3>
+            <h3 data-i18n="s3-app2-h">免 Hutchinson 的散度匹配</h3>
             <p data-i18n="s3-app2-p">
               在 SCALLOP<sup class="ref-index"><a href="#ref-scallop" aria-label="Reference 7">7</a></sup> 中，\(\mathbf{v}(\mathbf{x}, t)\) 由预训练流匹配模型给出。利用连续性方程 \(\htmlClass{c-marg}{-\nabla_{\mathbf{x}}\cdot\mathbf{v}(\mathbf{x}, t)} = \mathbf{v}(\mathbf{x}, t)^\top \nabla_{\mathbf{x}}\log p_t(\mathbf{x}) + \partial_t \log p_t(\mathbf{x})\)，即可绕开高方差的 Hutchinson 迹估计，直接用条件目标拟合向量场散度。
             </p>
           </div>
         </div>
+        <p class="notation-lead" data-i18n="s3-app3-p">
+          对于<strong>软价值函数</strong>，\(r(\mathbf{x}_1)\) 为任意黑盒奖励函数（或物理系统的负能量 \(-E(\mathbf{x}_1)\)）。拟合出 \(V_\theta(\mathbf{x}, t) \approx \mathbb{E}_{p_t(\mathbf{x}_1\mid\mathbf{x})}[\exp(r(\mathbf{x}_1)/\beta)]\) 后，无需 \(r(\cdot)\) 可微，其对数梯度 \(\nabla_{\mathbf{x}}\log V_\theta(\mathbf{x}, t)\) 即为把预训练模型精确倾斜至 \(p_1^*(\mathbf{x}_1) \propto p_1(\mathbf{x}_1)\exp(r(\mathbf{x}_1)/\beta)\) 的最优引导漂移（Doob \(h\)-transform）。
+        </p>
       </section>
 
       <!-- Section 4: Why Posterior Expectation Holds -->
@@ -589,7 +598,7 @@
         <div class="section-intro">
           <h2 data-i18n="s4-h2">为什么它们都满足后验期望关系？</h2>
           <p data-i18n="s4-p1">
-            上面的等价性只要求 \(\htmlClass{c-marg}{\mathbf{g}(\mathbf{x}, t)} = \mathbb{E}_{p_t(\mathbf{z}\mid\mathbf{x})}[\htmlClass{c-cond}{\mathbf{f}(\mathbf{x}, t \mid \mathbf{z})}]\)。真正值得追问的是：<strong>为什么边缘得分、边缘速度、边缘桥漂移和散度，都恰好等于对应条件量的后验期望？</strong> 答案可以归结为三条共同的结构：
+            上面的等价性只要求 \(\htmlClass{c-marg}{\mathbf{g}(\mathbf{x}, t)} = \mathbb{E}_{p_t(\mathbf{z}\mid\mathbf{x})}[\htmlClass{c-cond}{\mathbf{f}(\mathbf{x}, t \mid \mathbf{z})}]\)。真正值得追问的是：<strong>为什么这些边缘量恰好等于对应条件量的后验期望？</strong> 答案可以归结为三类共同的结构：
           </p>
         </div>
 
@@ -604,11 +613,12 @@
             = \mathbb{E}_{p_t(\mathbf{z}\mid\mathbf{x})}\!\left[\htmlClass{c-cond}{\mathcal{D}\log p_t(\mathbf{x}\mid\mathbf{z})}\right].\]
         </div>
 
-        <h3 data-i18n="s4-h3-2">2. 动力学漂移类（流匹配 &amp; 桥匹配）：粒子通量的后验加权平均</h3>
+        <h3 data-i18n="s4-h3-2">2. 动力学与控制类（流匹配、桥匹配 &amp; 软价值函数）：前向通量与后向 Doob \(h\)-transform 的对偶</h3>
         <p data-i18n="s4-p3">
-          直觉上，在任意时空位置 \((\mathbf{x}, t)\)，来自不同条件轨迹 \(\mathbf{z}\) 的粒子会以各自的条件速度或条件漂移同时穿过该点，它们在当前位置所占的“人口比例”恰好就是后验分布 \(p_t(\mathbf{z} \mid \mathbf{x})\)。要让整体边缘密度的演化 \(p_t(\mathbf{x})\) 保持不变，该点处的净<span class="c-marg">边缘速度 \(\mathbf{v}(\mathbf{x}, t)\)</span>（或<span class="c-marg">边缘桥漂移 \(\mathbf{b}(\mathbf{x}, t)\)</span>）自然就是所有途经粒子的<span class="c-cond">条件速度 \(\mathbf{v}(\mathbf{x}, t \mid \mathbf{z})\)</span>（或<span class="c-cond">\(\mathbf{b}(\mathbf{x}, t \mid \mathbf{z})\)</span>）按后验权重做平均——即
-          \(\htmlClass{c-marg}{\mathbf{v}(\mathbf{x}, t)} = \mathbb{E}_{p_t(\mathbf{z}\mid\mathbf{x})}[\htmlClass{c-cond}{\mathbf{v}(\mathbf{x}, t \mid \mathbf{z})}]\)。
-          这一结论在连续性方程、Fokker–Planck 方程与 Markovian Projection<sup class="ref-index"><a href="#ref-abm" aria-label="Reference 5">5</a></sup> 下的严格推导，我们留到下一篇博客专门展开。
+          <strong>前向视角（流匹配与桥匹配）：</strong>直觉上，在任意时空位置 \((\mathbf{x}, t)\)，来自不同条件轨迹 \(\mathbf{z}\) 的粒子会以各自的条件速度或条件漂移同时穿过该点，它们在当前位置所占的比例恰好是后验分布 \(p_t(\mathbf{z} \mid \mathbf{x})\)。要让整体边缘密度的演化 \(p_t(\mathbf{x})\) 保持不变，该点处的净<span class="c-marg">边缘速度 \(\mathbf{v}(\mathbf{x}, t)\)</span>（或<span class="c-marg">边缘桥漂移 \(\mathbf{b}(\mathbf{x}, t)\)</span>）自然是所有途经粒子的<span class="c-cond">条件速度 \(\mathbf{v}(\mathbf{x}, t \mid \mathbf{z})\)</span>（或<span class="c-cond">\(\mathbf{b}(\mathbf{x}, t \mid \mathbf{z})\)</span>）按后验权重做平均，即 \(\htmlClass{c-marg}{\mathbf{v}(\mathbf{x}, t)} = \mathbb{E}_{p_t(\mathbf{z}\mid\mathbf{x})}[\htmlClass{c-cond}{\mathbf{v}(\mathbf{x}, t \mid \mathbf{z})}]\)。
+        </p>
+        <p data-i18n="s4-p3b">
+          <strong>后向对偶（软价值函数）：</strong>与前向演化密度相对偶，奖励倾斜采样中的<span class="c-marg">软价值函数 \(V(\mathbf{x}, t)\)</span> 本质上是倾斜路径与参考路径的边缘密度比 \(Z \cdot p_t^*(\mathbf{x})/p_t(\mathbf{x})\)，同时也是 Kolmogorov 后向方程与 Doob \(h\)-transform 的 Feynman–Kac 解，因此同样写成后验期望 \(\htmlClass{c-marg}{V(\mathbf{x}, t)} = \mathbb{E}_{p_t(\mathbf{x}_1\mid\mathbf{x})}[\htmlClass{c-cond}{\exp(r(\mathbf{x}_1)/\beta)}]\)。关于连续性方程、Fokker–Planck 方程、Kolmogorov 后向方程与 Markovian Projection<sup class="ref-index"><a href="#ref-abm" aria-label="Reference 5">5</a></sup> 的严格推导，我们留到下一篇博客专门展开。
         </p>
 
         <h3 data-i18n="s4-h3-3">3. 线性组合类（散度估计 SCALLOP）：与 \(\mathbf{z}\) 无关的权重可自由进出期望</h3>
@@ -662,8 +672,8 @@
           <h2 data-i18n="cite-h2">引用</h2>
           <button type="button" class="copy-btn" id="copy-bibtex" data-i18n="copy-btn">复制 BibTeX</button>
         </div>
-        <pre id="bibtex"><code>@misc{pan2026anythingmatching,
-  title={Anything Matching: Beyond Score and Flow Matching},
+        <pre id="bibtex"><code>@misc{pan2026artofmatching,
+  title={The Art of Matching: Beyond Score and Flow},
   author={Pan, Jia-Shu},
   year={2026},
   howpublished={\url{https://panjiashu.github.io/anything-matching/}}
@@ -672,7 +682,7 @@
 
       <!-- Footer -->
       <footer class="page-footer">
-        <span data-i18n="footer-title">Anything Matching：不止于得分和流匹配</span> · <a href="mailto:panjiashu@westlake.edu.cn">Contact</a> · <a href="/">panjiashu.github.io</a>.
+        <span data-i18n="footer-title">匹配的艺术：不止于得分与流</span> · <a href="mailto:panjiashu@westlake.edu.cn">Contact</a> · <a href="/">panjiashu.github.io</a>.
       </footer>
     </main>
 
@@ -683,7 +693,7 @@
         <a href="#overview" aria-current="location" data-i18n="toc-overview">TL;DR</a>
         <a href="#motivation" data-i18n="toc-motivation">从得分与流匹配出发</a>
         <a href="#matching" data-i18n="toc-matching">一般的匹配等价性</a>
-        <a href="#instances" data-i18n="toc-instances">五大实例化对比</a>
+        <a href="#instances" data-i18n="toc-instances">六大实例化对比</a>
         <a href="#why-posterior" data-i18n="toc-why">为什么存在后验期望关系？</a>
         <a href="#references" data-i18n="toc-refs">参考文献</a>
       </nav>
@@ -728,11 +738,12 @@
 
     // 2. Bilingual translations (zh <-> en)
     const EN_TRANSLATIONS = {
+      'brand': 'The Art of Matching',
       'nav-home': 'Home',
       'nav-projects': 'Projects',
       'nav-publications': 'Publications',
       'nav-blog': 'Blog',
-      'hero-title': '<span>Anything Matching</span>: Beyond Score and Flow Matching',
+      'hero-title': '<span>The Art of Matching</span>: Beyond Score and Flow',
       'hero-sub': 'Beyond scores and velocity fields, what other marginal quantities can we learn via conditional matching?',
       'meta-date': 'December 2026',
       'meta-read': '5 min read',
@@ -741,10 +752,10 @@
       'toc-overview': 'TL;DR',
       'toc-motivation': 'Beyond Score & Flow',
       'toc-matching': 'General Matching Equivalence',
-      'toc-instances': 'Five Instances',
+      'toc-instances': 'Six Instances',
       'toc-why': 'Why Posterior Expectation?',
       'toc-refs': 'References',
-      'tldr': 'A core trick in diffusion and flow matching is replacing an intractable <span class="c-marg">marginal target</span> with a tractable <span class="c-cond">conditional target</span>. This mechanism is not unique to scores or velocities: whenever a <span class="c-marg">marginal quantity \\(\\mathbf{g}(\\mathbf{x}, t)\\)</span> equals the posterior expectation of some tractable <span class="c-cond">conditional function \\(\\mathbf{f}(\\mathbf{x}, t \\mid \\mathbf{z})\\)</span> under \\(p_t(\\mathbf{z} \\mid \\mathbf{x})\\), their \\(L^2\\) matching losses differ only by a parameter-independent constant. This unifies <strong>denoising score matching, flow matching, bridge matching, time-score (density ratio) estimation, and divergence matching</strong>.',
+      'tldr': 'A core trick in diffusion and flow matching is replacing an intractable <span class="c-marg">marginal target</span> with a tractable <span class="c-cond">conditional target</span>. This mechanism is not unique to scores or velocities: whenever a <span class="c-marg">marginal quantity \\(\\mathbf{g}(\\mathbf{x}, t)\\)</span> equals the posterior expectation of some tractable <span class="c-cond">conditional function \\(\\mathbf{f}(\\mathbf{x}, t \\mid \\mathbf{z})\\)</span> under \\(p_t(\\mathbf{z} \\mid \\mathbf{x})\\), their \\(L^2\\) matching losses differ only by a parameter-independent constant. This unifies <strong>denoising score matching, flow matching, bridge matching, time-score (density ratio) estimation, divergence matching, and soft value functions</strong>.',
       's1-h2': 'Beyond Score and Flow Matching',
       's1-p1': 'Readers familiar with diffusion models<sup class="ref-index"><a href="#ref-dsm" aria-label="Reference 1">1</a>,<a href="#ref-scoresde" aria-label="Reference 2">2</a></sup> and flow matching<sup class="ref-index"><a href="#ref-fm" aria-label="Reference 3">3</a>,<a href="#ref-rf" aria-label="Reference 4">4</a></sup> know the classic argument: because the <span class="c-marg">marginal score \\(\\mathbf{s}(\\mathbf{x}, t)\\)</span> or <span class="c-marg">marginal velocity \\(\\mathbf{v}(\\mathbf{x}, t)\\)</span> is intractable, we introduce a conditioning variable \\(\\mathbf{z}\\) satisfying:',
       's1-li1': 'The joint distribution \\(p(t, \\mathbf{z}, \\mathbf{x})\\) can be sampled directly;',
@@ -760,7 +771,7 @@
       's2-proof-p1': 'Expanding the gradient of the <span class="c-marg">marginal loss \\(\\mathcal{L}_{\\mathbf{g}}(\\theta)\\)</span> and dropping the \\(\\theta\\)-independent marginal norm term leaves the inner product and the model norm:',
       's2-proof-p2': 'Expanding and simplifying the <span class="c-cond">conditional matching loss \\(\\mathcal{L}_{\\mathbf{f}}(\\theta)\\)</span> in the same way:',
       's2-proof-p3': 'The model norm terms are identical: \\(\\mathbb{E}_{p_t(\\mathbf{x})}\\|\\mathbf{g}_\\theta(\\mathbf{x}, t)\\|^2 = \\mathbb{E}_{p(\\mathbf{z})p_t(\\mathbf{x}\\mid\\mathbf{z})}\\|\\mathbf{g}_\\theta(\\mathbf{x}, t)\\|^2\\). For the inner product between the model and target, substituting the definition of <span class="c-marg">\\(\\mathbf{g}(\\mathbf{x}, t)\\)</span> and applying the law of total expectation yields:',
-      's3-h2': 'Five Instances Under One Roof',
+      's3-h2': 'Six Instances Under One Roof',
       's3-p1': 'Whenever a <span class="c-marg">marginal quantity \\(\\mathbf{g}(\\mathbf{x}, t)\\)</span> can be expressed as the posterior expectation of a tractable <span class="c-cond">conditional target \\(\\mathbf{f}(\\mathbf{x}, t \\mid \\mathbf{z})\\)</span>, the equivalence applies immediately:',
       'th-method': 'Method / Task',
       'th-z': 'Conditioning \\(\\mathbf{z}\\)',
@@ -771,23 +782,26 @@
       'td-abm': '<strong>Bridge Matching</strong><sup class="ref-index"><a href="#ref-abm" aria-label="Reference 5">5</a></sup><span class="method-sub">Brownian bridge / ABM</span>',
       'td-dre': '<strong>Time Score / Density Ratio</strong><sup class="ref-index"><a href="#ref-dre" aria-label="Reference 6">6</a></sup><span class="method-sub">Conditional Probability Paths</span>',
       'td-scallop': '<strong>Divergence Matching</strong><sup class="ref-index"><a href="#ref-scallop" aria-label="Reference 7">7</a></sup><span class="method-sub">SCALLOP</span>',
-      's3-app1-h': 'Application 1: Time Score & Density Ratio Estimation',
+      'td-value': '<strong>Soft Value Function</strong><span class="method-sub">Reward-tilted guidance</span>',
+      's3-app1-h': 'Time Score & Density Ratio Estimation',
       's3-app1-p': 'Yu et al.<sup class="ref-index"><a href="#ref-dre" aria-label="Reference 6">6</a></sup> match the <span class="c-marg">time score \\(\\partial_t \\log p_t(\\mathbf{x})\\)</span> along conditional probability paths. Integrating the learned time score over \\(t \\in [0, 1]\\) recovers the high-dimensional log density ratio \\(\\log \\frac{p_1(\\mathbf{x})}{p_0(\\mathbf{x})} = \\int_0^1 \\partial_t \\log p_t(\\mathbf{x})\\,\\mathrm{d}t\\).',
-      's3-app2-h': 'Application 2: Hutchinson-Free Divergence Matching',
+      's3-app2-h': 'Hutchinson-Free Divergence Matching',
       's3-app2-p': 'In SCALLOP<sup class="ref-index"><a href="#ref-scallop" aria-label="Reference 7">7</a></sup>, \\(\\mathbf{v}(\\mathbf{x}, t)\\) is given by a pretrained flow matching model. Using the continuity equation \\(\\htmlClass{c-marg}{-\\nabla_{\\mathbf{x}}\\cdot\\mathbf{v}(\\mathbf{x}, t)} = \\mathbf{v}(\\mathbf{x}, t)^\\top \\nabla_{\\mathbf{x}}\\log p_t(\\mathbf{x}) + \\partial_t \\log p_t(\\mathbf{x})\\), one avoids high-variance Hutchinson trace estimation and matches the divergence directly.',
+      's3-app3-p': 'For the <strong>soft value function</strong>, \\(r(\\mathbf{x}_1)\\) is an arbitrary black-box reward (or negative energy \\(-E(\\mathbf{x}_1)\\)). Once \\(V_\\theta(\\mathbf{x}, t) \\approx \\mathbb{E}_{p_t(\\mathbf{x}_1\\mid\\mathbf{x})}[\\exp(r(\\mathbf{x}_1)/\\beta)]\\) is fitted—without requiring \\(r\\) to be differentiable—its log-gradient \\(\\nabla_{\\mathbf{x}}\\log V_\\theta(\\mathbf{x}, t)\\) gives the exact optimal guidance drift (Doob’s \\(h\\)-transform) tilting the pretrained model toward \\(p_1^*(\\mathbf{x}_1) \\propto p_1(\\mathbf{x}_1)\\exp(r(\\mathbf{x}_1)/\\beta)\\).',
       's4-h2': 'Why Does the Posterior Expectation Relation Hold?',
-      's4-p1': 'The equivalence above only requires \\(\\htmlClass{c-marg}{\\mathbf{g}(\\mathbf{x}, t)} = \\mathbb{E}_{p_t(\\mathbf{z}\\mid\\mathbf{x})}[\\htmlClass{c-cond}{\\mathbf{f}(\\mathbf{x}, t \\mid \\mathbf{z})}]\\). Why do marginal scores, velocities, bridge drifts, and divergences all satisfy this exact identity? The reason boils down to three common structures:',
+      's4-p1': 'The equivalence above only requires \\(\\htmlClass{c-marg}{\\mathbf{g}(\\mathbf{x}, t)} = \\mathbb{E}_{p_t(\\mathbf{z}\\mid\\mathbf{x})}[\\htmlClass{c-cond}{\\mathbf{f}(\\mathbf{x}, t \\mid \\mathbf{z})}]\\). Why do these marginal quantities satisfy this exact identity? The reason falls into three common structures:',
       's4-h3-1': '1. Log-Derivatives (Spatial Score & Time Score): Differentiating Under the Integral',
       's4-p2': 'For any linear differential operator \\(\\mathcal{D}\\) acting on \\(p_t(\\mathbf{x})\\) (\\(\\nabla_{\\mathbf{x}}\\) for spatial score, \\(\\partial_t\\) for time score), using \\(\\mathcal{D}\\log p = (\\mathcal{D}p)/p\\) and exchanging differentiation with integration gives the identity in one line:',
-      's4-h3-2': '2. Dynamical Drifts (Flow Matching & Bridge Matching): Posterior-Weighted Flux',
-      's4-p3': 'Intuitively, at any spacetime point \\((\\mathbf{x}, t)\\), particles from different conditional paths \\(\\mathbf{z}\\) pass through \\(\\mathbf{x}\\) simultaneously, with their relative shares given by the posterior \\(p_t(\\mathbf{z} \\mid \\mathbf{x})\\). To preserve the same marginal density evolution \\(p_t(\\mathbf{x})\\), the net <span class="c-marg">marginal velocity \\(\\mathbf{v}(\\mathbf{x}, t)\\)</span> (or <span class="c-marg">bridge drift \\(\\mathbf{b}(\\mathbf{x}, t)\\)</span>) must be the posterior-weighted average of those <span class="c-cond">conditional velocities \\(\\mathbf{v}(\\mathbf{x}, t \\mid \\mathbf{z})\\)</span> (or <span class="c-cond">\\(\\mathbf{b}(\\mathbf{x}, t \\mid \\mathbf{z})\\)</span>): \\(\\htmlClass{c-marg}{\\mathbf{v}(\\mathbf{x}, t)} = \\mathbb{E}_{p_t(\\mathbf{z}\\mid\\mathbf{x})}[\\htmlClass{c-cond}{\\mathbf{v}(\\mathbf{x}, t \\mid \\mathbf{z})}]\\). We will cover the rigorous derivation via the continuity equation, the Fokker–Planck equation, and Markovian projection<sup class="ref-index"><a href="#ref-abm" aria-label="Reference 5">5</a></sup> in the next post.',
+      's4-h3-2': '2. Dynamics & Control (Flow Matching, Bridge Matching & Soft Value): Forward Flux and Backward Doob \\(h\\)-Transform Duality',
+      's4-p3': '<strong>Forward view (flow &amp; bridge matching):</strong> Intuitively, at any spacetime point \\((\\mathbf{x}, t)\\), particles from different conditional paths \\(\\mathbf{z}\\) pass through \\(\\mathbf{x}\\) simultaneously, with their relative shares given by the posterior \\(p_t(\\mathbf{z} \\mid \\mathbf{x})\\). To preserve the same marginal density evolution \\(p_t(\\mathbf{x})\\), the net <span class="c-marg">marginal velocity \\(\\mathbf{v}(\\mathbf{x}, t)\\)</span> (or <span class="c-marg">bridge drift \\(\\mathbf{b}(\\mathbf{x}, t)\\)</span>) must be the posterior-weighted average of those <span class="c-cond">conditional velocities \\(\\mathbf{v}(\\mathbf{x}, t \\mid \\mathbf{z})\\)</span> (or <span class="c-cond">\\(\\mathbf{b}(\\mathbf{x}, t \\mid \\mathbf{z})\\)</span>): \\(\\htmlClass{c-marg}{\\mathbf{v}(\\mathbf{x}, t)} = \\mathbb{E}_{p_t(\\mathbf{z}\\mid\\mathbf{x})}[\\htmlClass{c-cond}{\\mathbf{v}(\\mathbf{x}, t \\mid \\mathbf{z})}]\\).',
+      's4-p3b': '<strong>Backward dual (soft value function):</strong> Dual to forward density evolution, the <span class="c-marg">soft value function \\(V(\\mathbf{x}, t)\\)</span> in reward-tilted sampling is the marginal density ratio \\(Z \\cdot p_t^*(\\mathbf{x})/p_t(\\mathbf{x})\\) as well as the Feynman–Kac solution to the Kolmogorov backward equation / Doob’s \\(h\\)-transform, hence \\(\\htmlClass{c-marg}{V(\\mathbf{x}, t)} = \\mathbb{E}_{p_t(\\mathbf{x}_1\\mid\\mathbf{x})}[\\htmlClass{c-cond}{\\exp(r(\\mathbf{x}_1)/\\beta)}]\\). We will cover the rigorous derivation via the continuity equation, Fokker–Planck equation, Kolmogorov backward equation, and Markovian projection<sup class="ref-index"><a href="#ref-abm" aria-label="Reference 5">5</a></sup> in the next post.',
       's4-h3-3': '3. Linear Combinations (Divergence in SCALLOP): \\(\\mathbf{z}\\)-Independent Weights Factor Out',
       's4-p4': 'Because the pretrained velocity \\(\\mathbf{v}(\\mathbf{x}, t)\\) depends only on \\((\\mathbf{x}, t)\\) and not on \\(\\mathbf{z}\\), it moves freely outside \\(\\mathbb{E}_{p_t(\\mathbf{z}\\mid\\mathbf{x})}[\\cdot]\\). Combining this with (1) for the spatial and time scores immediately yields SCALLOP’s conditional divergence target<sup class="ref-index"><a href="#ref-scallop" aria-label="Reference 7">7</a></sup>.',
-      's4-summary': '<strong>Takeaway:</strong> “Anything matching” comes down to two simple ingredients: <strong>linear operators preserve posterior expectation under marginalization</strong>, and <strong>\\(L^2\\) regression converges to the conditional expectation</strong>. Whenever you face an intractable <span class="c-marg">marginal quantity</span>, ask first whether it is the posterior expectation of a tractable <span class="c-cond">conditional one</span>.',
+      's4-summary': '<strong>Takeaway:</strong> “The art of matching” comes down to two simple ingredients: <strong>linear operators preserve posterior expectation under marginalization</strong>, and <strong>\\(L^2\\) regression converges to the conditional expectation</strong>. Whenever you face an intractable <span class="c-marg">marginal quantity</span>, ask first whether it is the posterior expectation of a tractable <span class="c-cond">conditional one</span>.',
       'refs-h2': 'References',
       'cite-h2': 'Citation',
       'copy-btn': 'Copy BibTeX',
-      'footer-title': 'Anything Matching: Beyond Score and Flow Matching'
+      'footer-title': 'The Art of Matching: Beyond Score and Flow'
     };
 
     const i18nNodes = Array.from(document.querySelectorAll('[data-i18n]'));
@@ -841,8 +855,8 @@
       currentLang = lang === 'en' ? 'en' : 'zh';
       document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
       document.title = currentLang === 'zh'
-        ? 'Anything Matching：不止于得分和流匹配'
-        : 'Anything Matching: Beyond Score and Flow Matching';
+        ? '匹配的艺术：不止于得分与流'
+        : 'The Art of Matching: Beyond Score and Flow';
 
       i18nNodes.forEach(node => {
         const key = node.dataset.i18n;
