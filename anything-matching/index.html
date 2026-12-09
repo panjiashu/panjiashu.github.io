@@ -258,15 +258,29 @@
     .details-block[open] { padding-bottom: 14px; }
     .details-block p { font-size: 15.5px; color: var(--ink); }
 
-    /* Properties grid */
-    .properties {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 24px;
-      padding: 6px 0 8px;
+    /* Instance notes (uniform 3-item vertical stack below table) */
+    .instance-notes {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-top: 14px;
     }
-    .properties h3 { margin-top: 10px; font-size: 16px; }
-    .properties p { font-size: 15px; color: var(--muted); line-height: 1.75; }
+    .instance-note {
+      padding: 2px 0 2px 16px;
+      border-left: 2px solid var(--line);
+    }
+    .instance-note h3 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .instance-note p {
+      margin: 0;
+      font-size: 15.5px;
+      line-height: 1.78;
+      color: var(--muted);
+    }
 
     /* Comparison table */
     .table-wrap {
@@ -573,24 +587,31 @@
           </table>
         </div>
 
-        <div class="properties">
-          <div>
+        <p data-i18n="s3-notes-lead">
+          前三类（去噪得分匹配、流匹配与桥匹配）已为读者所熟知；下面简要说明表中另外三个较少被放在同一框架下讨论的例子：
+        </p>
+
+        <div class="instance-notes">
+          <div class="instance-note">
             <h3 data-i18n="s3-app1-h">时间得分与似然比估计</h3>
             <p data-i18n="s3-app1-p">
               余汉霖等人<sup class="ref-index"><a href="#ref-dre" aria-label="Reference 6">6</a></sup>通过条件概率路径直接匹配<span class="c-marg">时间得分 \(\partial_t \log p_t(\mathbf{x})\)</span>。训练完成后，沿时间轴积分即可得到高维对数似然比：
               \(\log \frac{p_1(\mathbf{x})}{p_0(\mathbf{x})} = \int_0^1 \partial_t \log p_t(\mathbf{x})\,\mathrm{d}t\)，避免了传统判别式估计在分布重叠度低时的失效问题。
             </p>
           </div>
-          <div>
+          <div class="instance-note">
             <h3 data-i18n="s3-app2-h">免 Hutchinson 的散度匹配</h3>
             <p data-i18n="s3-app2-p">
               在 SCALLOP<sup class="ref-index"><a href="#ref-scallop" aria-label="Reference 7">7</a></sup> 中，\(\mathbf{v}(\mathbf{x}, t)\) 由预训练流匹配模型给出。利用连续性方程 \(\htmlClass{c-marg}{-\nabla_{\mathbf{x}}\cdot\mathbf{v}(\mathbf{x}, t)} = \mathbf{v}(\mathbf{x}, t)^\top \nabla_{\mathbf{x}}\log p_t(\mathbf{x}) + \partial_t \log p_t(\mathbf{x})\)，即可绕开高方差的 Hutchinson 迹估计，直接用条件目标拟合向量场散度。
             </p>
           </div>
+          <div class="instance-note">
+            <h3 data-i18n="s3-app3-h">软价值函数与奖励引导</h3>
+            <p data-i18n="s3-app3-p">
+              设 \(r(\mathbf{x}_1)\) 为任意黑盒奖励函数（或物理系统的负能量 \(-E(\mathbf{x}_1)\)）。直接拟合 \(V_\theta(\mathbf{x}, t) \approx \mathbb{E}_{p_t(\mathbf{x}_1\mid\mathbf{x})}[\exp(r(\mathbf{x}_1)/\beta)]\) 无需 \(r(\cdot)\) 可微；采样时，其对数梯度 \(\nabla_{\mathbf{x}}\log V_\theta(\mathbf{x}, t)\) 即为把预训练模型精确倾斜至 \(p_1^*(\mathbf{x}_1) \propto p_1(\mathbf{x}_1)\exp(r(\mathbf{x}_1)/\beta)\) 的最优引导漂移（Doob \(h\)-transform）。
+            </p>
+          </div>
         </div>
-        <p class="notation-lead" data-i18n="s3-app3-p">
-          对于<strong>软价值函数</strong>，\(r(\mathbf{x}_1)\) 为任意黑盒奖励函数（或物理系统的负能量 \(-E(\mathbf{x}_1)\)）。拟合出 \(V_\theta(\mathbf{x}, t) \approx \mathbb{E}_{p_t(\mathbf{x}_1\mid\mathbf{x})}[\exp(r(\mathbf{x}_1)/\beta)]\) 后，无需 \(r(\cdot)\) 可微，其对数梯度 \(\nabla_{\mathbf{x}}\log V_\theta(\mathbf{x}, t)\) 即为把预训练模型精确倾斜至 \(p_1^*(\mathbf{x}_1) \propto p_1(\mathbf{x}_1)\exp(r(\mathbf{x}_1)/\beta)\) 的最优引导漂移（Doob \(h\)-transform）。
-        </p>
       </section>
 
       <!-- Section 4: Why Posterior Expectation Holds -->
@@ -598,11 +619,11 @@
         <div class="section-intro">
           <h2 data-i18n="s4-h2">为什么它们都满足后验期望关系？</h2>
           <p data-i18n="s4-p1">
-            上面的等价性只要求 \(\htmlClass{c-marg}{\mathbf{g}(\mathbf{x}, t)} = \mathbb{E}_{p_t(\mathbf{z}\mid\mathbf{x})}[\htmlClass{c-cond}{\mathbf{f}(\mathbf{x}, t \mid \mathbf{z})}]\)。真正值得追问的是：<strong>为什么这些边缘量恰好等于对应条件量的后验期望？</strong> 答案可以归结为三类共同的结构：
+            上面的等价性只要求 \(\htmlClass{c-marg}{\mathbf{g}(\mathbf{x}, t)} = \mathbb{E}_{p_t(\mathbf{z}\mid\mathbf{x})}[\htmlClass{c-cond}{\mathbf{f}(\mathbf{x}, t \mid \mathbf{z})}]\)。真正值得追问的是：<strong>为什么这些边缘量恰好等于对应条件量的后验期望？</strong> 归根结底来自两类核心结构：
           </p>
         </div>
 
-        <h3 data-i18n="s4-h3-1">1. 对数导数类（空间得分 &amp; 时间得分）：微分与积分的可交换性</h3>
+        <h3 data-i18n="s4-h3-1">1. 对数导数类（空间得分、时间得分与散度）：微分与积分的可交换性</h3>
         <p data-i18n="s4-p2">
           对任意作用于 \(p_t(\mathbf{x})\) 的线性微分算子 \(\mathcal{D}\)（取 \(\nabla_{\mathbf{x}}\) 即空间得分，取 \(\partial_t\) 即时间得分），利用对数导数恒等式 \(\mathcal{D}\log p = (\mathcal{D}p)/p\) 与微分积分交换即可一步得到：
         </p>
@@ -612,6 +633,9 @@
             = \int \frac{p_t(\mathbf{x}\mid\mathbf{z})p(\mathbf{z})}{p_t(\mathbf{x})}\,\htmlClass{c-cond}{\mathcal{D}\log p_t(\mathbf{x}\mid\mathbf{z})}\,\mathrm{d}\mathbf{z}
             = \mathbb{E}_{p_t(\mathbf{z}\mid\mathbf{x})}\!\left[\htmlClass{c-cond}{\mathcal{D}\log p_t(\mathbf{x}\mid\mathbf{z})}\right].\]
         </div>
+        <p data-i18n="s4-p2b">
+          由于期望具有线性性，任何以与 \(\mathbf{z}\) 无关的函数为权重的线性组合也自动成立——例如 SCALLOP<sup class="ref-index"><a href="#ref-scallop" aria-label="Reference 7">7</a></sup> 中，预训练速度场 \(\mathbf{v}(\mathbf{x}, t)\) 不依赖 \(\mathbf{z}\)，可直接提出后验期望，因此散度 \(-\nabla_{\mathbf{x}}\cdot\mathbf{v} = \mathbf{v}^\top\nabla_{\mathbf{x}}\log p_t + \partial_t\log p_t\) 直接归约到空间得分与时间得分的线性组合。
+        </p>
 
         <h3 data-i18n="s4-h3-2">2. 动力学与控制类（流匹配、桥匹配 &amp; 软价值函数）：前向通量与后向 Doob \(h\)-transform 的对偶</h3>
         <p data-i18n="s4-p3">
@@ -619,11 +643,6 @@
         </p>
         <p data-i18n="s4-p3b">
           <strong>后向对偶（软价值函数）：</strong>与前向演化密度相对偶，奖励倾斜采样中的<span class="c-marg">软价值函数 \(V(\mathbf{x}, t)\)</span> 本质上是倾斜路径与参考路径的边缘密度比 \(Z \cdot p_t^*(\mathbf{x})/p_t(\mathbf{x})\)，同时也是 Kolmogorov 后向方程与 Doob \(h\)-transform 的 Feynman–Kac 解，因此同样写成后验期望 \(\htmlClass{c-marg}{V(\mathbf{x}, t)} = \mathbb{E}_{p_t(\mathbf{x}_1\mid\mathbf{x})}[\htmlClass{c-cond}{\exp(r(\mathbf{x}_1)/\beta)}]\)。关于连续性方程、Fokker–Planck 方程、Kolmogorov 后向方程与 Markovian Projection<sup class="ref-index"><a href="#ref-abm" aria-label="Reference 5">5</a></sup> 的严格推导，我们留到下一篇博客专门展开。
-        </p>
-
-        <h3 data-i18n="s4-h3-3">3. 线性组合类（散度估计 SCALLOP）：与 \(\mathbf{z}\) 无关的权重可自由进出期望</h3>
-        <p data-i18n="s4-p4">
-          由于预训练速度场 \(\mathbf{v}(\mathbf{x}, t)\) 仅依赖于 \((\mathbf{x}, t)\) 而不依赖于条件变量 \(\mathbf{z}\)，它可以直接提出后验期望 \(\mathbb{E}_{p_t(\mathbf{z}\mid\mathbf{x})}[\cdot]\)。结合第 1 条关于空间得分与时间得分的后验关系，立得 SCALLOP 的条件散度目标<sup class="ref-index"><a href="#ref-scallop" aria-label="Reference 7">7</a></sup>。
         </p>
 
         <p class="key-insight" data-i18n="s4-summary">
@@ -783,20 +802,21 @@
       'td-dre': '<strong>Time Score / Density Ratio</strong><sup class="ref-index"><a href="#ref-dre" aria-label="Reference 6">6</a></sup><span class="method-sub">Conditional Probability Paths</span>',
       'td-scallop': '<strong>Divergence Matching</strong><sup class="ref-index"><a href="#ref-scallop" aria-label="Reference 7">7</a></sup><span class="method-sub">SCALLOP</span>',
       'td-value': '<strong>Soft Value Function</strong><span class="method-sub">Reward-tilted guidance</span>',
+      's3-notes-lead': 'The first three instances (denoising score matching, flow matching, and bridge matching) are well known; below we briefly unpack the other three examples in the table:',
       's3-app1-h': 'Time Score & Density Ratio Estimation',
       's3-app1-p': 'Yu et al.<sup class="ref-index"><a href="#ref-dre" aria-label="Reference 6">6</a></sup> match the <span class="c-marg">time score \\(\\partial_t \\log p_t(\\mathbf{x})\\)</span> along conditional probability paths. Integrating the learned time score over \\(t \\in [0, 1]\\) recovers the high-dimensional log density ratio \\(\\log \\frac{p_1(\\mathbf{x})}{p_0(\\mathbf{x})} = \\int_0^1 \\partial_t \\log p_t(\\mathbf{x})\\,\\mathrm{d}t\\).',
       's3-app2-h': 'Hutchinson-Free Divergence Matching',
       's3-app2-p': 'In SCALLOP<sup class="ref-index"><a href="#ref-scallop" aria-label="Reference 7">7</a></sup>, \\(\\mathbf{v}(\\mathbf{x}, t)\\) is given by a pretrained flow matching model. Using the continuity equation \\(\\htmlClass{c-marg}{-\\nabla_{\\mathbf{x}}\\cdot\\mathbf{v}(\\mathbf{x}, t)} = \\mathbf{v}(\\mathbf{x}, t)^\\top \\nabla_{\\mathbf{x}}\\log p_t(\\mathbf{x}) + \\partial_t \\log p_t(\\mathbf{x})\\), one avoids high-variance Hutchinson trace estimation and matches the divergence directly.',
-      's3-app3-p': 'For the <strong>soft value function</strong>, \\(r(\\mathbf{x}_1)\\) is an arbitrary black-box reward (or negative energy \\(-E(\\mathbf{x}_1)\\)). Once \\(V_\\theta(\\mathbf{x}, t) \\approx \\mathbb{E}_{p_t(\\mathbf{x}_1\\mid\\mathbf{x})}[\\exp(r(\\mathbf{x}_1)/\\beta)]\\) is fitted—without requiring \\(r\\) to be differentiable—its log-gradient \\(\\nabla_{\\mathbf{x}}\\log V_\\theta(\\mathbf{x}, t)\\) gives the exact optimal guidance drift (Doob’s \\(h\\)-transform) tilting the pretrained model toward \\(p_1^*(\\mathbf{x}_1) \\propto p_1(\\mathbf{x}_1)\\exp(r(\\mathbf{x}_1)/\\beta)\\).',
+      's3-app3-h': 'Soft Value Function & Reward Guidance',
+      's3-app3-p': 'Let \\(r(\\mathbf{x}_1)\\) be an arbitrary black-box reward (or negative energy \\(-E(\\mathbf{x}_1)\\)). Fitting \\(V_\\theta(\\mathbf{x}, t) \\approx \\mathbb{E}_{p_t(\\mathbf{x}_1\\mid\\mathbf{x})}[\\exp(r(\\mathbf{x}_1)/\\beta)]\\) does not require \\(r\\) to be differentiable; at sampling time, its log-gradient \\(\\nabla_{\\mathbf{x}}\\log V_\\theta(\\mathbf{x}, t)\\) gives the exact optimal guidance drift (Doob’s \\(h\\)-transform) tilting the pretrained model toward \\(p_1^*(\\mathbf{x}_1) \\propto p_1(\\mathbf{x}_1)\\exp(r(\\mathbf{x}_1)/\\beta)\\).',
       's4-h2': 'Why Does the Posterior Expectation Relation Hold?',
-      's4-p1': 'The equivalence above only requires \\(\\htmlClass{c-marg}{\\mathbf{g}(\\mathbf{x}, t)} = \\mathbb{E}_{p_t(\\mathbf{z}\\mid\\mathbf{x})}[\\htmlClass{c-cond}{\\mathbf{f}(\\mathbf{x}, t \\mid \\mathbf{z})}]\\). Why do these marginal quantities satisfy this exact identity? The reason falls into three common structures:',
-      's4-h3-1': '1. Log-Derivatives (Spatial Score & Time Score): Differentiating Under the Integral',
+      's4-p1': 'The equivalence above only requires \\(\\htmlClass{c-marg}{\\mathbf{g}(\\mathbf{x}, t)} = \\mathbb{E}_{p_t(\\mathbf{z}\\mid\\mathbf{x})}[\\htmlClass{c-cond}{\\mathbf{f}(\\mathbf{x}, t \\mid \\mathbf{z})}]\\). Why do these marginal quantities satisfy this exact identity? It boils down to two core structures:',
+      's4-h3-1': '1. Log-Derivatives (Spatial Score, Time Score & Divergence): Differentiating Under the Integral',
       's4-p2': 'For any linear differential operator \\(\\mathcal{D}\\) acting on \\(p_t(\\mathbf{x})\\) (\\(\\nabla_{\\mathbf{x}}\\) for spatial score, \\(\\partial_t\\) for time score), using \\(\\mathcal{D}\\log p = (\\mathcal{D}p)/p\\) and exchanging differentiation with integration gives the identity in one line:',
+      's4-p2b': 'By linearity of expectation, any linear combination with \\(\\mathbf{z}\\)-independent weights follows immediately—for instance, in SCALLOP<sup class="ref-index"><a href="#ref-scallop" aria-label="Reference 7">7</a></sup>, the pretrained velocity \\(\\mathbf{v}(\\mathbf{x}, t)\\) does not depend on \\(\\mathbf{z}\\) and factors out of the expectation, reducing divergence matching to a linear combination of spatial and time scores.',
       's4-h3-2': '2. Dynamics & Control (Flow Matching, Bridge Matching & Soft Value): Forward Flux and Backward Doob \\(h\\)-Transform Duality',
       's4-p3': '<strong>Forward view (flow &amp; bridge matching):</strong> Intuitively, at any spacetime point \\((\\mathbf{x}, t)\\), particles from different conditional paths \\(\\mathbf{z}\\) pass through \\(\\mathbf{x}\\) simultaneously, with their relative shares given by the posterior \\(p_t(\\mathbf{z} \\mid \\mathbf{x})\\). To preserve the same marginal density evolution \\(p_t(\\mathbf{x})\\), the net <span class="c-marg">marginal velocity \\(\\mathbf{v}(\\mathbf{x}, t)\\)</span> (or <span class="c-marg">bridge drift \\(\\mathbf{b}(\\mathbf{x}, t)\\)</span>) must be the posterior-weighted average of those <span class="c-cond">conditional velocities \\(\\mathbf{v}(\\mathbf{x}, t \\mid \\mathbf{z})\\)</span> (or <span class="c-cond">\\(\\mathbf{b}(\\mathbf{x}, t \\mid \\mathbf{z})\\)</span>): \\(\\htmlClass{c-marg}{\\mathbf{v}(\\mathbf{x}, t)} = \\mathbb{E}_{p_t(\\mathbf{z}\\mid\\mathbf{x})}[\\htmlClass{c-cond}{\\mathbf{v}(\\mathbf{x}, t \\mid \\mathbf{z})}]\\).',
       's4-p3b': '<strong>Backward dual (soft value function):</strong> Dual to forward density evolution, the <span class="c-marg">soft value function \\(V(\\mathbf{x}, t)\\)</span> in reward-tilted sampling is the marginal density ratio \\(Z \\cdot p_t^*(\\mathbf{x})/p_t(\\mathbf{x})\\) as well as the Feynman–Kac solution to the Kolmogorov backward equation / Doob’s \\(h\\)-transform, hence \\(\\htmlClass{c-marg}{V(\\mathbf{x}, t)} = \\mathbb{E}_{p_t(\\mathbf{x}_1\\mid\\mathbf{x})}[\\htmlClass{c-cond}{\\exp(r(\\mathbf{x}_1)/\\beta)}]\\). We will cover the rigorous derivation via the continuity equation, Fokker–Planck equation, Kolmogorov backward equation, and Markovian projection<sup class="ref-index"><a href="#ref-abm" aria-label="Reference 5">5</a></sup> in the next post.',
-      's4-h3-3': '3. Linear Combinations (Divergence in SCALLOP): \\(\\mathbf{z}\\)-Independent Weights Factor Out',
-      's4-p4': 'Because the pretrained velocity \\(\\mathbf{v}(\\mathbf{x}, t)\\) depends only on \\((\\mathbf{x}, t)\\) and not on \\(\\mathbf{z}\\), it moves freely outside \\(\\mathbb{E}_{p_t(\\mathbf{z}\\mid\\mathbf{x})}[\\cdot]\\). Combining this with (1) for the spatial and time scores immediately yields SCALLOP’s conditional divergence target<sup class="ref-index"><a href="#ref-scallop" aria-label="Reference 7">7</a></sup>.',
       's4-summary': '<strong>Takeaway:</strong> “The art of matching” comes down to two simple ingredients: <strong>linear operators preserve posterior expectation under marginalization</strong>, and <strong>\\(L^2\\) regression converges to the conditional expectation</strong>. Whenever you face an intractable <span class="c-marg">marginal quantity</span>, ask first whether it is the posterior expectation of a tractable <span class="c-cond">conditional one</span>.',
       'refs-h2': 'References',
       'cite-h2': 'Citation',
