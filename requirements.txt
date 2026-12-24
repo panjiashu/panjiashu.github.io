@@ -1,1 +1,4 @@
 nbconvert
+# Local integration preview (tools/preview_site.py)
+python-liquid>=2,<3
+PyYAML>=6

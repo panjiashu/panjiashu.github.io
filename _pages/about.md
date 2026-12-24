@@ -2,7 +2,7 @@
 layout: home
 title: home
 permalink: /
-last_updated: 2026-10-06
+last_updated: 2026-12-20
 description: Jia-Shu Pan is a Ph.D. student at Westlake University studying the interaction between data structure and model learning.
 ---
 
@@ -57,9 +57,30 @@ description: Jia-Shu Pan is a Ph.D. student at Westlake University studying the 
   </div>
 </section>
 
-<section id="research" class="home-section">
+<section id="news" class="home-section">
   <header class="home-section-header">
     <span class="home-section-number">02</span>
+    <h2><span data-lang="en">News</span><span data-lang="zh" hidden>最新动态</span></h2>
+  </header>
+
+  <ul class="home-news">
+    {% assign matching = site.data.blog | where: 'url', '/the-art-of-matching/' | first %}
+    <li>
+      <time datetime="2026-12"><span data-lang="en">Dec 2026</span><span data-lang="zh" hidden>2026 年 12 月</span></time>
+      <span data-lang="en">My new post <a href="{{ matching.url | relative_url }}">The Art of Matching</a> {{ matching.summary | remove_first: 'This post ' | escape }}</span>
+      <span data-lang="zh" hidden>新博客<a href="{{ matching.url | relative_url }}">《匹配的艺术》</a>{{ matching.summary_zh | remove_first: '本文' | escape }}</span>
+    </li>
+    <li>
+      <time datetime="2026-10"><span data-lang="en">Oct 2026</span><span data-lang="zh" hidden>2026 年 10 月</span></time>
+      <span data-lang="en">Our NeurIPS 2026 paper <a href="https://arxiv.org/abs/2610.08626">Feature Information Dynamics in Diffusion</a> is now on arXiv. Try the <a href="{{ '/feature-information-dynamics/' | relative_url }}#dynamics">interactive demo</a> to see when denoising reveals the most information about a digit’s identity.</span>
+      <span data-lang="zh" hidden>我们的 NeurIPS 2026 论文<a href="https://arxiv.org/abs/2610.08626">《扩散模型中的特征信息动力学》</a>已在 arXiv 公开。试试<a href="{{ '/feature-information-dynamics/' | relative_url }}#dynamics">交互演示</a>，看看手写数字的类别信息在去噪的哪个阶段增长最快。</span>
+    </li>
+  </ul>
+</section>
+
+<section id="research" class="home-section">
+  <header class="home-section-header">
+    <span class="home-section-number">03</span>
     <h2><span data-lang="en">Research Highlight</span><span data-lang="zh" hidden>研究工作</span></h2>
   </header>
 
@@ -173,7 +194,7 @@ description: Jia-Shu Pan is a Ph.D. student at Westlake University studying the 
 
 <section id="publications" class="home-section">
   <header class="home-section-header">
-    <span class="home-section-number">03</span>
+    <span class="home-section-number">04</span>
     <h2><span data-lang="en">Selected Publications</span><span data-lang="zh" hidden>代表论文</span></h2>
   </header>
 
@@ -215,9 +236,35 @@ description: Jia-Shu Pan is a Ph.D. student at Westlake University studying the 
   </div>
 </section>
 
+<section id="blog" class="home-section">
+  <header class="home-section-header">
+    <span class="home-section-number">05</span>
+    <h2><span data-lang="en">Blog</span><span data-lang="zh" hidden>博客</span></h2>
+    <a class="home-blog-all" href="{{ '/blog/' | relative_url }}"><span data-lang="en">All posts →</span><span data-lang="zh" hidden>全部文章 →</span></a>
+  </header>
+
+  {% for post in site.data.blog limit: site.latest_posts['limit'] %}
+    {% assign date = post.month | append: '-01' %}
+    <article class="home-blog-post">
+      <p class="home-blog-meta">
+        <span data-lang="en">{{ date | date: '%b %Y' }} · {{ post.minutes }} min read</span>
+        <span data-lang="zh" hidden>{{ date | date: '%Y 年 %-m 月' }} · 约 {{ post.minutes }} 分钟阅读</span>
+      </p>
+      <h3>
+        <a href="{{ post.url | relative_url }}">
+          <span data-lang="en">{{ post.title | escape }}</span>
+          <span data-lang="zh" hidden>{{ post.title_zh | escape }}</span>
+        </a>
+      </h3>
+      <p data-lang="en">{{ post.summary | escape }}</p>
+      <p data-lang="zh" hidden>{{ post.summary_zh | escape }}</p>
+    </article>
+  {% endfor %}
+</section>
+
 <section id="hobbies" class="home-section">
   <header class="home-section-header">
-    <span class="home-section-number">04</span>
+    <span class="home-section-number">06</span>
     <h2><span data-lang="en">Hobbies</span><span data-lang="zh" hidden>爱好</span></h2>
   </header>
 
@@ -229,7 +276,7 @@ description: Jia-Shu Pan is a Ph.D. student at Westlake University studying the 
 
 <section id="contact" class="home-section">
   <header class="home-section-header">
-    <span class="home-section-number">05</span>
+    <span class="home-section-number">07</span>
     <h2><span data-lang="en">Contact</span><span data-lang="zh" hidden>联系我</span></h2>
   </header>
 

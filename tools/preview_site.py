@@ -1,38 +1,29 @@
 """Preview current website sources, using the deployed Jekyll head/assets.
 
 This is an integration preview, not a replacement for a full Jekyll build.
-Run with --serve to build and serve all reviewed pages on port 8768.
+Install requirements.txt and run with --serve to preview on port 8768.
 """
 from pathlib import Path
 import argparse
 import http.server
+import os
 import re
 import shutil
 import urllib.request
+
+import liquid
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "_site" / "review-preview"
 
 
-def render(text, title="", title_zh=""):
-    text = re.sub(
-        r"\{%\s*include ([\w-]+\.liquid)\s*%\}",
-        lambda m: render((ROOT / "_includes" / m[1]).read_text(encoding="utf-8"), title, title_zh),
-        text,
-    )
-    text = text.replace("{{ page.title }}", title).replace(
-        "{{ page.title_zh | default: page.title }}", title_zh
-    )
-    text = re.sub(
-        r"\{\{\s*[\"']([^\"']+)[\"']\s*\|\s*relative_url\s*\}\}",
-        lambda m: m[1], text,
-    )
-    page_path = {"Home": "/", "Projects": "/projects/", "Publications": "/publications/"}.get(title)
-    text = re.sub(
-        r"\{% if page.permalink == '([^']+)' %\}(.*?)\{% endif %\}",
-        lambda m: m[2] if m[1] == page_path else "", text,
-    )
-    return text
+def render(env, text, page, site):
+    # Jekyll permits unquoted include paths. Standard Liquid expects strings.
+    text = re.sub(r"{%\s*include ([\w-]+\.liquid)\s*%}", r"{% include '\1' %}", text)
+    if os.name == "nt":
+        text = text.replace("%-m", "%#m")  # Windows strftime flag for unpadded months
+    return env.from_string(text).render(page=page, site=site)
 
 
 def build():
@@ -59,12 +50,18 @@ def build():
     start = shell.index('<article class="home-content">') + len('<article class="home-content">')
     end = shell.rfind('</article>', start, shell.index('</main>', start))
     sublayout = (ROOT / "_layouts/home-subpage.liquid").read_text(encoding="utf-8").split("---", 2)[2]
-    for name, title, zh in [("about", "Home", "首页"), ("projects", "Projects", "项目"),
-                            ("publications", "Publications", "论文")]:
-        body = (ROOT / "_pages" / (name + ".md")).read_text(encoding="utf-8").split("---", 2)[2]
+    env = liquid.Environment(loader=liquid.FileSystemLoader(ROOT / "_includes"))
+    env.add_filter("relative_url", lambda url: url)
+    site = yaml.safe_load((ROOT / "_config.yml").read_text(encoding="utf-8"))
+    posts = yaml.safe_load((ROOT / "_data/blog.yml").read_text(encoding="utf-8"))
+    site["data"] = {"blog": posts}
+    for name in ("about", "projects", "publications", "blog"):
+        _, front, body = (ROOT / "_pages" / (name + ".md")).read_text(encoding="utf-8").split("---", 2)
+        metadata = yaml.safe_load(front)
+        title = "Home" if name == "about" else metadata["title"]
         if name != "about":
             body = sublayout.replace("{{ content }}", body)
-        page = shell[:start] + render(body, title, zh) + shell[end:]
+        page = shell[:start] + render(env, body, metadata, site) + shell[end:]
         page = re.sub(r'<title>.*?</title>', '<title>' + title + ' | Jia-Shu Pan</title>', page)
         # Source-page images/PDFs must be current local assets, not older deployed copies.
         for path in re.findall(r'(?:src|href)="(/assets/[^"?#]+)', page):
@@ -77,6 +74,10 @@ def build():
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "index.html").write_text(page, encoding="utf-8")
     shutil.copytree(ROOT / "feature-information-dynamics", DEST / "feature-information-dynamics", dirs_exist_ok=True)
+    for item in posts:
+        if re.fullmatch(r"/[\w-]+/", item["url"]):
+            folder = item["url"].strip("/")
+            shutil.copytree(ROOT / folder, DEST / folder, dirs_exist_ok=True)
     scripts = DEST / "assets/js"
     scripts.mkdir(parents=True, exist_ok=True)
     for name in ("theme.js", "home-language.js"):

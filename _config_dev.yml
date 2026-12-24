@@ -1,6 +1,8 @@
 # Local development overrides. Keep this list in sync with `exclude` in
 # _config.yml; YAML arrays are replaced rather than merged by Jekyll.
 exclude:
+  - kinetic-energy-decomposition/
+  - kinetic-equations-and-moments/
   - bin/
   - CONTRIBUTING.md
   - CUSTOMIZE.md

@@ -1,0 +1,8 @@
+# Published posts only, newest first. News is curated separately on the homepage.
+- month: "2026-12"
+  url: /the-art-of-matching/
+  title: "The Art of Matching: Beyond Score and Flow"
+  title_zh: 匹配的艺术：不止于得分与流
+  minutes: 5
+  summary: This post explains the general equivalence between conditional and marginal matching and its applications beyond scores and velocities, including Hutchinson-free likelihood estimation for flow matching models and reward tilting.
+  summary_zh: 本文介绍了条件匹配的一般等价性，以及它在得分和速度之外的应用，包括 FM 的免 Hutchinson 似然估计和 reward tilting。

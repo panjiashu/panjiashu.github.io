@@ -202,6 +202,10 @@ kramdown:
 # Includes & excludes
 include: ["_pages"]
 exclude:
+  # Keep standalone blogs here in <slug>/, with index.html as the entry point.
+  # Exclude drafts in both configs until publication.
+  - kinetic-energy-decomposition/
+  - kinetic-equations-and-moments/
   - bin/
   - CONTRIBUTING.md
   - CUSTOMIZE.md
